@@ -1,6 +1,6 @@
 # Predicting $f^n$ from Training on $f$: Error Bounds and Periodic Orbits of Autonomous Echo State Networks
 
-Numerical validation code for the paper *"Predicting $f^n$ from Training on $f$: Error Bounds and Periodic Orbits of Autonomous Echo State Networks"*.
+Numerical validation code for the paper "*Predicting* $f^n$ *from Training on* $f$: *Error Bounds and Periodic Orbits of Autonomous Echo State Networks*".
 
 An echo state network (ESN) is trained only on one-step predictions of a discrete-time system, $x_{t+1}=f(x_t)$, and then run autonomously, with its own output fed back as input. The code tests three chaotic systems:
 
@@ -10,7 +10,7 @@ An echo state network (ESN) is trained only on one-step predictions of a discret
 
 The code verifies that the $n$-step autonomous predictions and the periodic orbits of the autonomous reservoir satisfy the bounds proved in the paper.
 
-Paper results are referred to by name rather than by number, both here and in the code, since the paper may be reordered between revisions:
+Key paper results include:
 
 - **error accumulation lemma**: global bound $E_n \le \sum_{k=0}^{n-1} L^{\,n-1-k}\delta_k$ and $E_n \le B_L(n)\,\varepsilon$
 - **error propagation theorem**: uniform bound $B_L(n)\,\varepsilon_n(\mathcal{P})$ over all admissible forecast origins
@@ -70,7 +70,7 @@ python exp3.py
 
 Each script prints a summary, writes its results to `out/<script>.json` and its figures to `out/fig/`. Settings are constants at the top of each script, and the systems, hyperparameters and experiment sizes are in `system.py` (`SETUP`, `HP`). Runs are deterministic given the seeds.
 
-The JSON files are written compactly; to make them easier to read, pretty-print with `python3 -m json.tool out/exp1.json`.
+The JSON files are written compactly; to make them easier to read, pretty-print with `python -m json.tool out/exp1.json`.
 
 ## What each script checks
 
