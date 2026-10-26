@@ -1,6 +1,6 @@
 # Predicting $f^n$ from Training on $f$: Error Bounds and Periodic Orbits of Autonomous Echo State Networks
 
-Numerical validation code for the paper "*Predicting* $f^{\,n}$ *from Training on* $f$: *Error Bounds and Periodic Orbits of Autonomous Echo State Networks*".
+Numerical validation code for the paper "*Predicting* $f^n$ *from Training on* $f$: *Error Bounds and Periodic Orbits of Autonomous Echo State Networks*".
 
 An echo state network (ESN) is trained only on one-step predictions of a discrete-time system, $x_{t+1}=f(x_t)$, and then run autonomously, with its own output fed back as input. The code tests three chaotic systems:
 
