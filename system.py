@@ -1,3 +1,19 @@
+"""system: the three test systems and the settings shared by seedscan.py and exp1-3 (library module).
+
+Contents:
+  System                         map f and Jacobian Df on batches; domain K (bounding box of a long orbit, inflated
+                                 by `margin`), L = sup_K ||Df||_2, largest Lyapunov exponent, segment constants
+                                 ell_k (exact if convex_jac)
+  LOGISTIC, HENON, LORENZ        logistic r = 3.91, Henon a = 1.4, b = 0.3, Lorenz-63 time-H map (RK4, H = T / 16)
+  SETUP, HP                      warm-up / training / lead lengths and reservoir hyperparameters per system
+  PP_NS, ORDERS, CONTINUUM       periodic orders for exp2 and exp3; Lorenz n = 16 is a closed curve of fixed
+                                 points of f^n
+  true_points                    fixed points of f^n in K by multistart Newton (with fn_and_jac, solve_root, dedupe)
+  closed_orbit_sample            sample of a closed curve of fixed points of f^n (orders in CONTINUUM)
+  ell_pairs                      local Lipschitz constants ell_k on the segments between true and predicted states
+  seed_info                      entry of out/seeds.json for a system (written by seedscan.py)
+Run:  none (imported)
+"""
 import json, os
 import numpy as np
 from itertools import product

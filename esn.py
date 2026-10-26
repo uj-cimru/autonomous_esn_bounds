@@ -1,5 +1,16 @@
-"""esn: the echo state network. Reservoir construction, driving and training, the autonomous map G with its
-Jacobian, and echo-state-property diagnostics (synchronisation error, conditional Lyapunov exponent)."""
+"""esn: the echo state network (library module, imported by seedscan.py and exp1-3).
+
+Contents:
+  make_W_res                     symmetric Erdos-Renyi reservoir matrix, weights uniform in [-1, 1], spectral norm rho
+  ESN.drive, ESN.train           r_t = tanh(W_res r_{t-1} + W_in x_t + b); W_out by least squares on the pairs
+                                 (r_t, x_{t+1}), t >= T0
+  ESN.G, ESN.DG, ESN.run         autonomous map G(r) = tanh((W_res + W_in W_out) r + b), its Jacobian, and the
+                                 outputs W_out G^k(r)
+  ESN.sync_error                 ESP diagnostic: two copies driven by the same input, from r_0 = 0 and a random r_0'
+  ESN.cond_lyap                  ESP diagnostic: largest conditional Lyapunov exponent
+  ESN.const_state                reservoir state after a constant input (used at the true fixed points)
+Run:  none (imported)
+"""
 import numpy as np
 
 

@@ -1,8 +1,14 @@
 """seedscan: one-off reservoir-seed sweep (run once, before exp1-3). Writes out/seeds.json.
 
-Per seed: train the ESN, forecast from the test origins, and check the Experiment 1 bounds (0 violations expected
-for every seed). Best seed per system: largest empirical horizon, ties broken by smaller eps_1. The selection uses
-the test origins that the figures show, so say so when quoting horizon numbers.
+Per seed (N_SEEDS per system): train the ESN, forecast from the test origins, and check (0 violations expected):
+  error propagation bounds       E_n vs the global/local x exact/effective bounds and the uniform bound
+                                 B_L(n) eps_n(P)
+  local <= global ordering       each local bound never exceeds the corresponding global bound
+  ESP                            ||W_res||_2 < 1
+Best seed per system: largest empirical saturation lead n_emp (median error >= THETA * diam K), ties broken by
+smaller eps_1. The selection uses the test origins that the figures show, so say so when quoting horizon numbers.
+Output: out/seeds.json (best seed, 50-seed summary table, per-seed eps_1, n_max, n_emp).
+Run:  python seedscan.py
 """
 import json, math, os
 import numpy as np

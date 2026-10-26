@@ -1,11 +1,20 @@
 """exp3: Experiment 3 (periodic orbits of the autonomous reservoir G).
 
-Finds roots r of G^n(r) = r (n in ORDERS) by multistart Newton in reservoir space (G^n and its Jacobian by
-composing esn.G and esn.DG) and checks, for the outputs y_k = W_out G^k(r): the residual bounds of the periodic
-points theorem (reservoir cycles and exact cycles parts) and the periodic-orbit detection corollary, with
-eta = ||G^n(r) - r|| and kappa = ||y_n - y_0||, and the error accumulation lemma / local Jacobian error bound
-on E_n = ||y_n - f^n(y_0)||. Outputs are mapped back with to_phys; ||W_out||_2 is the physical readout norm.
-Matching the cycles to the true periodic points is empirical (the converse is not a theorem).
+Roots r of G^n(r) = r (n in ORDERS) are found by multistart Newton in reservoir space (G^n and its Jacobian by
+composing esn.G and esn.DG). For the outputs y_k = W_out G^k(r), mapped back with to_phys, with eta = ||G^n(r) - r||
+and kappa = ||y_n - y_0||; ||W_out||_2 is the physical readout norm.
+
+Checks:
+  periodic points theorem        ||f^n(y_0) - y_0|| <= B_L(n) eps + kappa  (reservoir part; kappa = 0 for exact orbits)
+  periodic-orbit detection       ||f^n(y_0) - y_0|| <= B_L(n) eps + ||W_out||_2 eta
+  closure gap                    kappa <= ||W_out||_2 eta
+  error accumulation lemma       E_n <= sum_k L^(n-1-k) delta_k  and  E_n <= B_L(n) eps_n
+  local Jacobian error bound     E_n <= sum_k delta_k prod_{j>k} ell_j  and  <= eps_n sum_k prod_{j>k} ell_j,
+                                 with E_n = ||y_n - f^n(y_0)|| for the orbit outputs
+  matching (empirical)           admissible roots matched one-to-one to the true periodic points (the converse is not a theorem)
+  closed-curve orders            roots grouped into G-orbits, each compared as a whole with the true closed orbit: distance to
+                                 Fix(f^n), tracking error vs the true f-orbit from y_0, multipliers |eig DG^n| vs |eig Df^n|
+Figures: cycles_<system>.png.
 Run:  python exp3.py
 """
 import json, math, os
@@ -198,6 +207,7 @@ def cycle_report(S, esn, adm, n, true_pts, eq):
     p0 = next(p for p in true_pts if np.linalg.norm(S.f(p[None])[0] - p) > 1e-6)                # a non-equilibrium true point
     mu_true = np.sort(np.abs(np.linalg.eigvals(fn_and_jac(S, p0[None], n)[1][0])))[::-1]
     used, cycles, n_eq, n_other = set(), [], 0, 0
+    eq_found = []
     for a, c in enumerate(adm):
         if a in used:
             continue
@@ -212,6 +222,7 @@ def cycle_report(S, esn, adm, n, true_pts, eq):
         if per == 1:                                                      # fixed point of G: should sit at a true equilibrium
             if np.min(np.linalg.norm(eq - c["y0"], axis=1)) <= tol:
                 n_eq += 1
+                eq_found.append((c["y0"], eq[np.argmin(np.linalg.norm(eq - c["y0"], axis=1))]))
             else:
                 n_other += 1
             continue
@@ -223,7 +234,8 @@ def cycle_report(S, esn, adm, n, true_pts, eq):
                    tracking_error=float(np.max(np.linalg.norm(Y - Xt, axis=1))), mult=mu[:3], on_orbit=bool(d_curve <= tol))
         cycles.append(cyc)
         n_other += int(not cyc["on_orbit"])
-    return dict(cycle_info=cycles, n_at_equilibrium=n_eq, n_other=n_other, mult_true=mu_true[:3])
+    return dict(cycle_info=cycles, n_at_equilibrium=n_eq, n_other=n_other, mult_true=mu_true[:3],
+                eq_found=np.array([a for a, _ in eq_found]).reshape(-1, S.dim), eq_true=np.array([b for _, b in eq_found]).reshape(-1, S.dim))
 
 
 def match_true(S, adm, true_pts):
@@ -272,11 +284,11 @@ def shared_legend(fig, axes, ncol):
     for ax in axes:
         for h, l in zip(*ax.get_legend_handles_labels()):
             seen.setdefault(l, h)
-    fig.legend(list(seen.values()), list(seen.keys()), loc="lower center", ncol=ncol, fontsize=8, frameon=False)
+    fig.legend(list(seen.values()), list(seen.keys()), loc="lower center", bbox_to_anchor=(0.5, 0.03), ncol=ncol, fontsize=8)
 
 
 def savefig(fig, path):
-    fig.tight_layout(rect=(0, 0.12, 1, 1)); fig.savefig(path, dpi=300, bbox_inches="tight"); plt.close(fig)
+    fig.tight_layout(rect=(0, 0.08, 1, 1)); fig.savefig(path, dpi=300, bbox_inches="tight"); plt.close(fig)
 
 
 def fig_cycles(S, data, res_by_n, true_by_n, seed, path, continuum=()):
@@ -307,6 +319,10 @@ def fig_cycles(S, data, res_by_n, true_by_n, seed, path, continuum=()):
                 for q, cyc in enumerate(res_by_n[n]["extra"]["cycle_info"]):
                     ax.scatter(cyc["Xt"][:, c[0]], cyc["Xt"][:, c[1]], s=55, facecolors="none", edgecolors=BLACK, label=lab_true if q == 0 else None)
                     ax.scatter(cyc["Y"][:, c[0]], cyc["Y"][:, c[1]], s=24, c=VERM, marker="x", label=lab_res if q == 0 else None)
+                ex = res_by_n[n]["extra"]
+                if len(ex["eq_found"]):
+                    ax.scatter(ex["eq_true"][:, c[0]], ex["eq_true"][:, c[1]], s=55, facecolors="none", edgecolors=BLACK)
+                    ax.scatter(ex["eq_found"][:, c[0]], ex["eq_found"][:, c[1]], s=24, c=VERM, marker="x")
             else:
                 if len(tp): ax.scatter(tp[:, c[0]], tp[:, c[1]], s=48, facecolors="none", edgecolors=BLACK, label=lab_true)
                 if len(det): ax.scatter(det[:, c[0]], det[:, c[1]], s=24, c=VERM, marker="x", label=lab_res)

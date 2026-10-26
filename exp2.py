@@ -1,11 +1,16 @@
 """exp2: Experiment 2 (true periodic points and fixed points).
 
 Checks:
-  periodic points theorem, true periodic points part  at each true periodic point x* of f^n (n in PP_NS,
-      reservoir driven along the true cycle), the residual ||fhat_n(x*) - x*|| against the global/local x
-      exact/effective bounds and the uniform bound, with the root-finding residual ||f^n(x*) - x*|| as slack.
-  Residual growth from each true fixed point of f (constant-input reservoir state), leads 1...n_lead,
-      against the same bounds.
+  periodic points theorem        residual ||fhat_n(x*) - x*|| at each true periodic point x* of f^n (n in PP_NS,
+                                 reservoir driven along the true orbit) vs the global/local x exact/effective bounds
+                                 and the uniform bound, with the root-finding residual ||f^n(x*) - x*|| as slack
+  closed-curve order             Lorenz n = 16: Fix(f^n) is a closed curve; one orbit of f (n points) is used instead
+  fixed-point residual growth    ||fhat_{t+n} - x*|| from each true fixed point of f (constant-input reservoir
+                                 state), leads 1 .. n_lead, vs the same bounds
+  completeness (maps)            true points found by multistart Newton vs the exact count of real fixed points of
+                                 f^n in K (sympy: root count for logistic, Groebner basis for Henon); prime periods
+  Lorenz equilibria              vs the analytic values, and the multipliers of the linearisation
+Figures: periodic_true.png and fp_residual.png.
 Run:  python exp2.py
 """
 import json, math, os
@@ -215,7 +220,7 @@ def shared_legend(fig, axes, ncol):
     for ax in axes:
         for h, l in zip(*ax.get_legend_handles_labels()):
             seen.setdefault(l, h)
-    fig.legend(list(seen.values()), list(seen.keys()), loc="lower center", ncol=ncol, fontsize=8, frameon=False)
+    fig.legend(list(seen.values()), list(seen.keys()), loc="lower center", bbox_to_anchor=(0.5, 0.03), ncol=ncol, fontsize=8)
 
 
 def savefig(fig, path):

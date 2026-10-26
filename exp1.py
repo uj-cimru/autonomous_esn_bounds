@@ -222,15 +222,6 @@ def run_seed(S, data, seed, x_long_n):
 
 
 # ------------------------------------------------------------------ figures
-def shared_legend(fig, axes, ncol):
-    """One shared legend in a row at the bottom of the figure."""
-    seen = {}
-    for ax in axes:
-        for h, l in zip(*ax.get_legend_handles_labels()):
-            seen.setdefault(l, h)
-    fig.legend(list(seen.values()), list(seen.keys()), loc="lower center", ncol=ncol, fontsize=8, frameon=False)
-
-
 def savefig(fig, path):
     fig.tight_layout(); fig.savefig(path, dpi=300); plt.close(fig)
 
@@ -279,8 +270,9 @@ def fig_bounds(S, d, rows, hz, seed, path):
     b.axvline(hz["nmax"], color=GRAY, lw=1.0, ls=(0, (1, 3)), label=r"$n_{\max}$")
     b.set(xlabel="lead $n$", title="all admissible origins", ylim=ylim, xlim=(1, m))
     fig.suptitle(f"Error vs bounds \u2014 {S.title}, seed {seed}")
-    shared_legend(fig, ax, ncol=5)
-    fig.tight_layout(rect=(0, 0.12, 1, 1)); fig.savefig(path, dpi=300); plt.close(fig)
+    for a_ in ax:
+        a_.legend(loc="lower center", bbox_to_anchor=(0.45, 0), fontsize=7, framealpha=0.9)
+    fig.tight_layout(); fig.savefig(path, dpi=300); plt.close(fig)
 
 
 def nmax_of(S, eps):
@@ -304,7 +296,7 @@ def fig_forecast(items, path):
     names = ["x", "y", "z"]
     for col, (S, d, Xh, Xt, hz, seed) in enumerate(items):
         i = typical_origin(S, d); eps = float(d["delta"][0][i]); nm = nmax_of(S, eps); n_lead = Xh.shape[0] - 1
-        m = int(min(n_lead, math.ceil(1.4 * nm))); n = np.arange(0, m + 1)
+        m = n_lead if key_of(S) == "logistic" else int(min(n_lead, math.ceil(1.4 * nm))); n = np.arange(0, m + 1)
         inner = outer[col].subgridspec(S.dim + 1, 1, hspace=0.12, height_ratios=[1] * S.dim + [1.4])
         for j in range(S.dim):
             ax = fig.add_subplot(inner[j])
@@ -318,13 +310,13 @@ def fig_forecast(items, path):
         ax = fig.add_subplot(inner[S.dim]); ns = np.arange(1, m + 1)
         ax.semilogy(ns, np.maximum(d["E"][:m, i], 1e-17), "-", c=BLACK, lw=1.2, label=r"error $E_n$")
         ax.semilogy(ns, eps * np.expm1(ns * S.lam) / np.expm1(S.lam), ":", c=GREEN, lw=1.8, label=r"Lyapunov-rate estimate $\varepsilon\,(e^{n\lambda}-1)/(e^{\lambda}-1)$")
-        ax.axhline(S.diam, color=BLUE, lw=1.0, label=r"diam$(K)$")
+        ax.axhline(S.diam, color=GRAY, lw=1.0, label=r"diam$(K)$")
         ax.axvline(nm, color=GRAY, lw=1.0, ls=(0, (1, 3)))
         ax.set(xlim=(0, m), ylim=(max(d["E"][:m, i].min() / 10, 1e-14), 10 * S.diam), xlabel="lead $n$", ylabel=r"$E_n$")
         if col == 0:
             h1, l1 = fig.axes[0].get_legend_handles_labels(); h2, l2 = ax.get_legend_handles_labels()
             handles, labels = h1 + h2, l1 + l2
-    fig.legend(handles, labels, loc="lower center", ncol=3, fontsize=8)
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.03), ncol=6, fontsize=8)
     fig.suptitle("Autonomous forecast from a typical origin: trajectories (top) and error against the estimate that defines $n_{\\max}$ (bottom)", y=1.02)
     fig.savefig(path, dpi=300, bbox_inches="tight"); plt.close(fig)
 
