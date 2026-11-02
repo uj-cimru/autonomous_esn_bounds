@@ -86,7 +86,7 @@ Figures: `bounds_*.png`, `forecast.png`.
 
 **`exp2.py`**: true periodic points and fixed points.
 - True periodic points of $f^n$ are located by multistart Newton, with exact counts from sympy for the two maps.
-- At each point the reservoir is driven along the true periodic cycle, then run autonomously for $n$ steps; the residual $\lVert\hat f_n(x^*)-x^*\rVert$ is checked against all bounds, with the root-finding residual added as slack.
+- At each point the reservoir is driven along the true periodic cycle, then run autonomously for $n$ steps; the residual $\lVert\hat f_n(x^\*)-x^\*\rVert$ is checked against all bounds, with the root-finding residual added as slack.
 - Residual growth from each true fixed point of $f$ is tracked over all leads against the same bounds.
 - For Lorenz, order 16 is the closed shortest periodic orbit and is sampled cycle-wise.
 
