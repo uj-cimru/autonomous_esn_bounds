@@ -20,7 +20,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from esn import ESN
-from system import SYSTEMS, R_LOG, A_HEN, B_HEN, RHO, BETA, SETUP, HP, PP_NS, CONTINUUM, true_points, closed_orbit_sample, ell_pairs, seed_info
+from system import SYSTEMS, R_LOG, A_HEN, B_HEN, RHO, BETA, SETUP, HP, PP_NS, CLOSED_CURVE_ORDERS, true_points, closed_orbit_sample, ell_pairs, seed_info
 
 # ------------------------------------------------------------------ settings
 OUT_DIR = "out"
@@ -230,6 +230,30 @@ def savefig(fig, path):
 N_COLOUR = {1: BLACK, 2: BLUE, 3: GREEN, 4: VERM, 16: "#CC79A7"}       # one colour per period n, the same in every panel
 
 
+def fig_stats(S, rows):
+    """Numbers behind Figure on true periodic points of prime period n: tightest of the five bounds, the smallest global bound and the
+    realised residual, all divided by diam(K), per n; and whether every point lies on or below the diagonal."""
+    rows = [r for r in rows if r["admissible"] and r["prime_period"]]
+    res = np.array([max(r["residual"], 1e-17) for r in rows]) / S.diam
+    bnd = np.array([min([r[k] for k in BOUNDS] + [r["bound_uniform"]]) for r in rows]) / S.diam
+    glo = np.array([min(r["global_exact"], r["global_effective"]) for r in rows]) / S.diam
+    stats = {}
+    for n in sorted({r["n"] for r in rows}):
+        sel = np.array([r["n"] == n for r in rows])
+        stats[n] = dict(points=int(sel.sum()), tightest_over_diam_min=float(bnd[sel].min()), tightest_over_diam_max=float(bnd[sel].max()),
+                        global_over_diam_min=float(glo[sel].min()), residual_over_diam_max=float(res[sel].max()),
+                        max_residual_over_bound=float((res[sel] / bnd[sel]).max()),              # <= 1 means on or below the diagonal; slightly above 1 is within the tolerance below
+                        on_or_below_diagonal=bool((res[sel] <= bnd[sel] * (1 + REL_TOL) + ABS_TOL).all()))   # same tolerance as the violation criterion (relative REL_TOL plus ABS_TOL * diam(K))
+    return stats
+
+
+def local_crossing(S, f, m):
+    """First lead n <= m at which the effective local bound (admissible leads only) exceeds diam(K)."""
+    lb = np.where(f["admissible"][:m], f["local_effective"][:m], np.nan)
+    cross = np.flatnonzero(lb > S.diam)
+    return int(cross[0]) + 1 if len(cross) else None
+
+
 def fig_periodic_true(panels, path):
     """Periodic points theorem at the true points of prime period n: one dot per point at (tightest bound, residual) /
     diam(K); every dot lies on or below the diagonal. Lorenz n = 16 (closed orbit): one cycle of f."""
@@ -246,7 +270,7 @@ def fig_periodic_true(panels, path):
         ax.text(0.95, 0.05, "bound holds", transform=ax.transAxes, color=GRAY, fontsize=8, ha="right")
         for n in sorted({r["n"] for r in rows}):
             sel = np.array([r["n"] == n for r in rows])
-            closed = n in CONTINUUM.get(S.name, ())
+            closed = n in CLOSED_CURVE_ORDERS.get(S.name, ())
             ax.scatter(bnd[sel], res[sel], s=26, c=N_COLOUR.get(n, GRAY), edgecolors="white", linewidths=0.6, zorder=3,
                        label=f"$n={n}$" + (" (one orbit)" if closed else ""))
         ax.set_xscale("log"); ax.set_yscale("log"); ax.set(xlim=(lo, hi), ylim=(lo, hi), title=f"{S.title}\nseed {seed}, points per $n$: " + ", ".join(f"{n}:{sum(r['n'] == n for r in rows)}" for n in sorted({r["n"] for r in rows})), xlabel=r"tightest bound / diam$(K)$")
@@ -267,7 +291,11 @@ def fig_fp_residual(panels, path):
         f = fps[0]
         ax.semilogy(ns, np.where(f["admissible"][:m], f["global_effective"][:m], np.nan), "--", c=VERM, label=r"global bound $B_L(n)\,\varepsilon_n$")
         ax.semilogy(ns, np.where(f["admissible"][:m], f["local_effective"][:m], np.nan), "-.", c=BLUE, label="local bound")
-        ax.axhline(S.diam, color=GRAY, lw=0.8); ax.text(1.2, S.diam / 1.4, r"diam$(K)$", fontsize=7, color=GRAY, va="top")
+        ax.axhline(S.diam, color=GRAY, lw=0.8); ax.text(m*0.98, S.diam*1.05, r"$\operatorname{diam}(K)$", fontsize=7, color=GRAY, va="bottom", ha="right")
+        n_c = local_crossing(S, fps[0], m)                                                 # first lead at which the local bound exceeds diam(K)
+        if n_c is not None:
+            ax.axvline(n_c, color=BLUE, lw=0.9, ls=":")
+            ax.text(n_c + 0.01 * m, 2e-12, rf"$n={n_c}$", fontsize=8, color=BLUE, va="bottom")
         ax.set(xlabel="lead $n$", title=f"{S.title}\nseed {seed}", ylim=(1e-12, 1e2 * S.diam), xlim=(1, m))
     axes[0].set_ylabel(r"$\|\hat x_{t+n}-x^*\|$")
     shared_legend(fig, axes, ncol=4)
@@ -275,6 +303,10 @@ def fig_fp_residual(panels, path):
 
 
 # ------------------------------------------------------------------ run
+file_name = os.path.basename(__file__)
+banner = f"=== RUNNING: {file_name} ==="
+border = "=" * len(banner)
+print(f"\n{border}\n{banner}\n{border}\n")
 os.makedirs(f"{OUT_DIR}/fig", exist_ok=True)
 config = dict(OUT_DIR=OUT_DIR, TRUE_STARTS=TRUE_STARTS, WARM=WARM, CONST_STEPS=CONST_STEPS,
               N_EXTRA=N_EXTRA, REL_TOL=REL_TOL, ABS_TOL=ABS_TOL,
@@ -284,7 +316,7 @@ g = dict(periodic_adm=0, periodic_viol=0, periodic_nonvac=0, fixed_point_adm=0, 
 for S in SYSTEMS:
     data, key = make_data(S), key_of(S)
     pts_by_n = {n: true_points(S, n, TRUE_STARTS[key]) for n in PP_NS[S.name]}
-    for n in CONTINUUM.get(S.name, ()):                                 # closed curve of fixed points: a fixed sample, not the Newton roots
+    for n in CLOSED_CURVE_ORDERS.get(S.name, ()):                                 # closed curve of fixed points: a fixed sample, not the Newton roots
         pts_by_n[n] = closed_orbit_sample(S, pts_by_n[n], n, per_step=1)      # one cycle of f: n points
     fixed = pts_by_n[1] if 1 in pts_by_n else true_points(S, 1, TRUE_STARTS[key])
     SEEDS = [seed_info(S, OUT_DIR)["best"]]
@@ -335,8 +367,15 @@ for S in SYSTEMS:
           f"admissible of {t['n_periodic']} (non-vacuous bound checks: {t['periodic_nonvac']})")
     print(f"  fixed-point residual growth: {t['fixed_point_viol']} violations / {t['fixed_point_adm']} admissible leads "
           f"(non-vacuous bound checks: {t['fixed_point_nonvac']})")
+    fig4 = fig_stats(S, store[rep][0]); cross5 = local_crossing(S, store[rep][1][0], m)
+    for n, d4 in fig4.items():
+        print(f"  n={n}: {d4['points']} points; tightest bound / diam(K) in [{d4['tightest_over_diam_min']:.2e}, {d4['tightest_over_diam_max']:.2e}]; "
+              f"smallest global bound / diam(K) {d4['global_over_diam_min']:.2e}; max residual / tightest bound {d4['max_residual_over_bound']:.6f}; "
+              f"all on or below the diagonal (within tolerance): {d4['on_or_below_diagonal']}")
+    print(f"  Effective local bound first exceeds diam(K) at lead {cross5} (leads shown: 1..{m})")
     out[S.name] = dict(key=key, dim=S.dim, diam=S.diam, L=S.L, lam=S.lam, n_lead=data["n_lead"], rep_seed=rep,
-                       true_points={n: p for n, p in pts_by_n.items()}, by_order=by_order, equilibria=equil, seeds=per_seed, totals=t)
+                       true_points={n: p for n, p in pts_by_n.items()}, by_order=by_order, equilibria=equil, seeds=per_seed, totals=t,
+                       fig4=fig4, fig5_local_crossing_lead=cross5, fig5_leads_shown=m)
 fig_periodic_true(fig_per, f"{OUT_DIR}/fig/periodic_true.png")
 fig_fp_residual(fig_fp, f"{OUT_DIR}/fig/fp_residual.png")
 with open(f"{OUT_DIR}/exp2.json", "w") as fh:

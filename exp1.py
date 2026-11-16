@@ -212,10 +212,14 @@ def run_seed(S, data, seed, x_long_n):
                    fail_global=int((viol(dc["E"], dc["global_effective"], S.diam) & adm).sum()),
                    fail_local=int((viol(dc["E"], dc["local_effective"], S.diam) & adm).sum()))
     esp = esp_check(S, esn, seed, x_long_n)
+    scale = S.to_phys(np.ones((1, S.dim)))[0] - S.to_phys(np.zeros((1, S.dim)))[0]          # per-component factor from the ESN's coordinates to physical coordinates
+    train_rmse_phys = float(np.sqrt(np.mean(np.sum((esn.train_resid * scale) ** 2, axis=1))))   # training RMSE in physical coordinates
+    w_out_norm_phys = float(np.linalg.norm(np.diag(scale) @ esn.W_out, 2))                  # norm of the linear part of the physical-coordinate readout
     window=dict(global_median=last_below(rows, "med_global_effective", S.diam), global_uniform=last_below(rows, "bound_uniform", S.diam),
             local_median=last_below(rows, "med_local_effective", S.diam),
             nonvac_frac_global=nonvac["global_effective"] / n_adm, nonvac_frac_local=nonvac["local_effective"] / n_adm)
     res = dict(seed=seed, train_rmse=float(esn.train_rmse), w_out_norm=float(np.linalg.norm(esn.W_out, 2)),
+               train_rmse_phys=train_rmse_phys, w_out_norm_phys=w_out_norm_phys,       # same two quantities in physical coordinates
                n_adm=n_adm, violations=viols, nonvacuous=nonvac, control=control, esp=esp, window=window,
                horizon=horizon(S, d, eps1_of(d), S.lam), rows=rows)
     return res, dict(d=d, Xh=Xh, Xt=Xt)
@@ -322,6 +326,10 @@ def fig_forecast(items, path):
 
 
 # ------------------------------------------------------------------ run
+file_name = os.path.basename(__file__)
+banner = f"=== RUNNING: {file_name} ==="
+border = "=" * len(banner)
+print(f"\n{border}\n{banner}\n{border}\n")
 os.makedirs(f"{OUT_DIR}/fig", exist_ok=True)
 config = dict(OUT_DIR=OUT_DIR, THETA=THETA, SHRINK=SHRINK, N_CLE=N_CLE, T_TRANS_CLE=T_TRANS_CLE,
               ESP_STEPS=ESP_STEPS, N_EXTRA=N_EXTRA, REL_TOL=REL_TOL, ABS_TOL=ABS_TOL, SETUP=SETUP, HP=HP)
@@ -350,6 +358,8 @@ for S in SYSTEMS:
     print(f"  median one-step error {h['eps1_med']:.3e}; n_naive={h['nmax_naive']:.1f}; n_0.1={h['n01']:.1f}, n_0.1_med={h['n01_med']:.1f}; "
           f"n_emp/n_0.1={h['ratio_n01']:.2f}, n_emp/n_0.1_med={h['ratio_n01_med']:.2f}")
     e = R["esp"]
+    print(f"  training RMSE: ESN coordinates {R['train_rmse']:.3e}, physical coordinates {R['train_rmse_phys']:.3e}; "
+          f"||W_out||_2: ESN coordinates {R['w_out_norm']:.1f}, physical coordinates {R['w_out_norm_phys']:.1f}")
     print(f"  ESP holds: {'yes' if t['esp_fail'] == 0 and tb['esp_fail'] == 0 else 'NO'} (chosen seed: lambda_cond {e['lambda_cond']:.3f} <= ln(rho) {e['log_rho']:.3f}; "
           f"{tb['n_seeds'] - tb['esp_fail']}/{tb['n_seeds']} seeds)")
     print(f"  Exp1 bounds, chosen seed: {t['viol_any_bound']} violations / {t['n_adm']} admissible cases (ordering violations {t['viol_ordering']}); "

@@ -6,10 +6,10 @@ Contents:
                                  ell_k (exact if convex_jac)
   LOGISTIC, HENON, LORENZ        logistic r = 3.91, Henon a = 1.4, b = 0.3, Lorenz-63 time-H map (RK4, H = T / 16)
   SETUP, HP                      warm-up / training / lead lengths and reservoir hyperparameters per system
-  PP_NS, ORDERS, CONTINUUM       periodic orders for exp2 and exp3; Lorenz n = 16 is a closed curve of fixed
+  PP_NS, ORDERS, CLOSED_CURVE_ORDERS       periodic orders for exp2 and exp3; Lorenz n = 16 is a closed curve of fixed
                                  points of f^n
   true_points                    fixed points of f^n in K by multistart Newton (with fn_and_jac, solve_root, dedupe)
-  closed_orbit_sample            sample of a closed curve of fixed points of f^n (orders in CONTINUUM)
+  closed_orbit_sample            sample of a closed curve of fixed points of f^n (orders in CLOSED_CURVE_ORDERS)
   ell_pairs                      local Lipschitz constants ell_k on the segments between true and predicted states
   seed_info                      entry of out/seeds.json for a system (written by seedscan.py)
 Run:  none (imported)
@@ -159,14 +159,14 @@ HP = {
 # ---------------------------------------------------------------- periodic-point helpers (physical coordinates)
 # Orders n for the true periodic points (exp2) and the reservoir cycles G^n(r) = r (exp3).
 # For Lorenz every point of the shortest periodic orbit is a fixed point of f^16: a closed curve (orders in
-# CONTINUUM), compared cycle-wise in exp3 instead of point-matched.
+# CLOSED_CURVE_ORDERS), compared cycle-wise in exp3 instead of point-matched.
 PP_NS = {LOGISTIC.name: [1, 2, 3, 4], HENON.name: [1, 2, 3, 4], LORENZ.name: [1, 16]}
 ORDERS = {LOGISTIC.name: [1, 2, 3, 4], HENON.name: [1, 2, 3, 4], LORENZ.name: [1, 16]}
-CONTINUUM = {LORENZ.name: {16}}
+CLOSED_CURVE_ORDERS = {LORENZ.name: {16}}
 
 
 def closed_orbit_sample(S, pts, n, per_step=NSUB):
-    """Sample of Fix(f^n) when it is a closed curve (orders in CONTINUUM): follow the RK4 sub-step map (dt = H / NSUB)
+    """Sample of Fix(f^n) when it is a closed curve (orders in CLOSED_CURVE_ORDERS): follow the RK4 sub-step map (dt = H / NSUB)
     from one true fixed point; every visited point is again a fixed point of f^n. per_step = points kept per step of
     f (1: one cycle of f, NSUB: all). Shape (m, dim); points outside K dropped."""
     x = next(p for p in pts if np.linalg.norm(S.f(p[None])[0] - p) > 1e-6)[None]

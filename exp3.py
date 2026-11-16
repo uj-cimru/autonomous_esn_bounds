@@ -23,8 +23,9 @@ from scipy.optimize import linear_sum_assignment, least_squares
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 from esn import ESN
-from system import SYSTEMS, SETUP, HP, ORDERS, CONTINUUM, true_points, closed_orbit_sample, solve_root, dedupe, ell_pairs, seed_info, fn_and_jac
+from system import SYSTEMS, SETUP, HP, ORDERS, CLOSED_CURVE_ORDERS, true_points, closed_orbit_sample, solve_root, dedupe, ell_pairs, seed_info, fn_and_jac
 
 # ------------------------------------------------------------------ settings
 OUT_DIR = "out"
@@ -35,9 +36,9 @@ ROOT_TOL = 1e-6                             # Newton accepts ||G^n(r) - r|| <= R
 DEDUPE_TOL = 1e-4                           # roots closer than this (reservoir space) are the same root
 INFORMED_STARTS = False                     # add reservoir states driven along each true cycle to the Newton starts (False: independent matching)
 WARM = 200                                  # history length used to build those informed starts
-CURVE_TOL = 0.001                           # continuum orders: a cycle is on the true curve if all its points are within CURVE_TOL * diam K
-SAME_CYCLE_TOL = 1e-3                       # continuum orders: roots this close (reservoir space) to the G-orbit of another root are the same cycle
-PERIOD_TOL = 1e-4                           # continuum orders: ||G^k(r) - r|| below this means r has G-period k
+CURVE_TOL = 0.001                           # closed-curve orders: a cycle is on the true curve if all its points are within CURVE_TOL * diam K
+SAME_CYCLE_TOL = 1e-3                       # closed-curve orders: roots this close (reservoir space) to the G-orbit of another root are the same cycle
+PERIOD_TOL = 1e-4                           # closed-curve orders: ||G^k(r) - r|| below this means r has G-period k
 MATCH_TOL = 0.05                            # a reservoir cycle point matches a true point if closer than MATCH_TOL * diam K
 REL_TOL, ABS_TOL = 1e-9, 1e-12              # slack: relative, and absolute (times diam K)
 
@@ -45,7 +46,6 @@ np.seterr(all="ignore")
 
 # colour palette for figure
 BLACK, VERM, BLUE, GREEN, GRAY = "black", "#D55E00", "#0072B2", "#009E73", "0.55"
-
 
 # ------------------------------------------------------------------ helpers
 def viol(val, bound, diam):
@@ -201,7 +201,7 @@ def dist_to_fix(S, y, n):
 
 
 def cycle_report(S, esn, adm, n, true_pts, eq):
-    """Continuum order: group admissible roots into G-cycles and compare each whole cycle with the true closed
+    """Closed-curve order: group admissible roots into G-cycles and compare each whole cycle with the true closed
     orbit — distance to Fix(f^n), tracking error vs the true f-orbit from y_0, multipliers |eig DG^n| vs |eig Df^n|."""
     tol = CURVE_TOL * S.diam
     p0 = next(p for p in true_pts if np.linalg.norm(S.f(p[None])[0] - p) > 1e-6)                # a non-equilibrium true point
@@ -249,7 +249,7 @@ def match_true(S, adm, true_pts):
     return int(matched), int((cost.min(axis=0) > tol).sum())
 
 
-def reservoir_cycles(S, esn, n, visited, true_pts, w_norm, seed, continuum=False, eq=None):
+def reservoir_cycles(S, esn, n, visited, true_pts, w_norm, seed, closed_curve=False, eq=None):
     rng = np.random.default_rng(seed + 100 + n)
     k = N_STARTS // 2
     starts = [visited[rng.choice(len(visited), size=min(k, len(visited)), replace=False)],
@@ -264,7 +264,7 @@ def reservoir_cycles(S, esn, n, visited, true_pts, w_norm, seed, continuum=False
     cycles = [analyse_root(S, esn, r, n, w_norm) for r in roots]
     adm = [c for c in cycles if c["admissible"]]
     extra = {}
-    if not continuum:
+    if not closed_curve:
         matched, spurious = match_true(S, adm, true_pts)
         n_true = len(true_pts)
     else:                                                                # closed orbit: compare whole cycles, no one-to-one matching of points
@@ -287,19 +287,28 @@ def shared_legend(fig, axes, ncol):
     fig.legend(list(seen.values()), list(seen.keys()), loc="lower center", bbox_to_anchor=(0.5, 0.03), ncol=ncol, fontsize=8)
 
 
-def savefig(fig, path):
-    fig.tight_layout(rect=(0, 0.08, 1, 1)); fig.savefig(path, dpi=300, bbox_inches="tight"); plt.close(fig)
+def savefig(fig, path, bottom=0.08):
+    fig.tight_layout(rect=(0, bottom, 1, 1)); fig.savefig(path, dpi=300, bbox_inches="tight"); plt.close(fig)
 
 
-def fig_cycles(S, data, res_by_n, true_by_n, seed, path, continuum=()):
+def fig_cycles(S, data, res_by_n, true_by_n, seed, path, closed_curve=(), true_orbit_rings=True):
     """True periodic points vs outputs W_out r of the admissible reservoir cycle points, one panel per n.
-    Systems with dim > 1 are drawn in 2D: (x, y) for Henon, the (x, z) projection for Lorenz."""
+    Systems with dim > 1 are drawn in 2D: (x, y) for Henon, the (x, z) projection for Lorenz.
+    Lorenz is drawn as one larger panel at n = 16: every reservoir orbit found is an 'x' in its own colour (red, blue, green = orbits 1, 2, 3,
+    numbered as in Table 5), drawn as nested crosses (largest first) so that orbits whose points nearly coincide stay visible; the n = 1 fixed points
+    (equilibria) are black; the true f-orbit started at each y_0 is a thin ring in the colour of its orbit (set true_orbit_rings=False to omit it)."""
     ns = list(res_by_n)
-    fig, axes = plt.subplots(1, len(ns), figsize=(max(6.0, 3.7 * len(ns) + 0.8), 4.3)); axes = np.atleast_1d(axes)
+    single = S.dim > 2 and any(n in closed_curve for n in ns)
+    if single:
+        ns = [n for n in ns if n in closed_curve]
+    fig, axes = plt.subplots(1, len(ns), figsize=(7.6, 5.6) if single else (max(6.0, 3.7 * len(ns) + 0.8), 4.3)); axes = np.atleast_1d(axes)
     c = [0, 1] if S.dim <= 2 else [0, 2]
     nm = ["x", "y", "z"]
     proj = f", ({nm[c[0]]}, {nm[c[1]]}) projection" if S.dim > 2 else ""
     bg = S.trajectory(3000, burn=1000) if S.dim > 1 else None        # attractor background
+    ORBIT_COLS = ["#E41A1C", "#1F4FFF", "#12A150"]                    # period-16 reservoir orbits 1, 2, 3: red, blue, green
+    ORBIT_SIZE, ORBIT_LW, RING_SIZE = (150, 85, 35), (1.8, 2.0, 2.2), (260, 150, 80)   # nested: orbit 1 largest, orbit 3 smallest
+    BG_COL, CURVE_COL = "0.88", "0.62"                                # attractor and closed curve: light greys, so that the coloured crosses stand out
     for ax, n in zip(axes, ns):
         tp = true_by_n[n]
         det = np.array([x["y0"] for x in res_by_n[n]["cycles"] if x["admissible"]]).reshape(-1, S.dim)
@@ -313,27 +322,43 @@ def fig_cycles(S, data, res_by_n, true_by_n, seed, path, continuum=()):
             if len(det): ax.scatter(det[:, 0], det[:, 0], s=24, c=VERM, marker="x", label=lab_res)
             ax.set(xlabel="$x$", ylabel=r"$f^n(x)$", ylim=(S.lo[0] - 0.1, S.hi[0] + 0.1))     # f^n dives far below K near x = 1: clip
         else:
-            ax.scatter(bg[:, c[0]], bg[:, c[1]], s=1, c="0.8", label="attractor")
-            if n in continuum:                                            # closed curve of fixed points: whole reservoir cycles vs the true f-orbit from the same y_0
-                ax.scatter(tp[:, c[0]], tp[:, c[1]], s=4, c=BLUE, label=r"true fixed points of $f^{n}$ (closed curve)")
-                for q, cyc in enumerate(res_by_n[n]["extra"]["cycle_info"]):
-                    ax.scatter(cyc["Xt"][:, c[0]], cyc["Xt"][:, c[1]], s=55, facecolors="none", edgecolors=BLACK, label=lab_true if q == 0 else None)
-                    ax.scatter(cyc["Y"][:, c[0]], cyc["Y"][:, c[1]], s=24, c=VERM, marker="x", label=lab_res if q == 0 else None)
+            ax.scatter(bg[:, c[0]], bg[:, c[1]], s=1, c=BG_COL if single else "0.8", label="attractor", zorder=1)
+            if n in closed_curve:                                            # closed curve of fixed points of f^16, with every reservoir orbit found
+                ax.scatter(tp[:, c[0]], tp[:, c[1]], s=3, c=CURVE_COL, zorder=2)
+                for q, cyc in enumerate(res_by_n[n]["extra"]["cycle_info"]):  # orbit 1 first (largest, bottom), orbit 3 last (smallest, on top)
+                    col, k = ORBIT_COLS[q % 3], q % 3
+                    if true_orbit_rings:
+                        ax.scatter(cyc["Xt"][:, c[0]], cyc["Xt"][:, c[1]], s=RING_SIZE[k], facecolors="none", edgecolors=col, linewidths=0.9, zorder=3 + 0.1 * q)
+                    ax.scatter(cyc["Y"][:, c[0]], cyc["Y"][:, c[1]], s=ORBIT_SIZE[k], c=col, marker="x", linewidths=ORBIT_LW[k], zorder=4 + 0.1 * q)
                 ex = res_by_n[n]["extra"]
-                if len(ex["eq_found"]):
-                    ax.scatter(ex["eq_true"][:, c[0]], ex["eq_true"][:, c[1]], s=55, facecolors="none", edgecolors=BLACK)
-                    ax.scatter(ex["eq_found"][:, c[0]], ex["eq_found"][:, c[1]], s=24, c=VERM, marker="x")
+                if len(ex["eq_found"]):                                   # the two equilibria are the n = 1 fixed points
+                    ax.scatter(ex["eq_true"][:, c[0]], ex["eq_true"][:, c[1]], s=70, facecolors="none", edgecolors=BLACK, linewidths=1.2, zorder=6)
+                    ax.scatter(ex["eq_found"][:, c[0]], ex["eq_found"][:, c[1]], s=34, c=BLACK, marker="x", linewidths=1.5, zorder=6)
             else:
                 if len(tp): ax.scatter(tp[:, c[0]], tp[:, c[1]], s=48, facecolors="none", edgecolors=BLACK, label=lab_true)
                 if len(det): ax.scatter(det[:, c[0]], det[:, c[1]], s=24, c=VERM, marker="x", label=lab_res)
             ax.set(xlabel=f"${nm[c[0]]}$", ylabel=f"${nm[c[1]]}$")
-        ax.set_title(f"$n={n}$" + (": closed curve, whole orbits" if n in continuum else ""))
-    shared_legend(fig, axes, ncol=4)
+        ax.set_title(f"$n={n}$" + (": closed curve, one whole orbit" if n in closed_curve else "") if not single else None)
+    if single:
+        pr = lambda **kw: Line2D([], [], ls="", **kw)
+        H = [pr(marker=".", color=BG_COL, ms=6), pr(marker=".", color=CURVE_COL, ms=6)]
+        L = ["attractor", r"true fixed points of $f^{16}$"]
+        n_orb = len(res_by_n[ns[0]]["extra"]["cycle_info"])
+        H += [pr(marker="x", color=ORBIT_COLS[q % 3], ms=7, mew=2) for q in range(n_orb)]; L += [f"$n=16$: reservoir orbit {q + 1}" for q in range(n_orb)]
+        if true_orbit_rings:
+            H += [pr(marker="o", mfc="none", mec="0.4", ms=9, mew=1)]; L += [r"$n=16$: true $f$-orbit from $y_0$"]
+        H += [pr(marker="o", mfc="none", mec=BLACK, ms=9, mew=1.2), pr(marker="x", color=BLACK, ms=7, mew=1.5)]; L += [r"$n=1$: true equilibria", r"$n=1$: reservoir fixed points"]
+        fig.legend(H, L, loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=4, fontsize=8, columnspacing=1.6, handletextpad=0.4)
+    else:
+        shared_legend(fig, axes, ncol=4)
     fig.suptitle(f"True vs reservoir periodic points of $f^n$\n{S.title}, seed {seed}{proj}", fontsize=10)
-    savefig(fig, path)
-
+    savefig(fig, path, bottom=0.14 if single else 0.08)
 
 # ------------------------------------------------------------------ run
+file_name = os.path.basename(__file__)
+banner = f"=== RUNNING: {file_name} ==="
+border = "=" * len(banner)
+print(f"\n{border}\n{banner}\n{border}\n")
 os.makedirs(f"{OUT_DIR}/fig", exist_ok=True)
 config = dict(OUT_DIR=OUT_DIR, TRUE_STARTS=TRUE_STARTS, N_STARTS=N_STARTS, ROOT_TOL=ROOT_TOL,
               DEDUPE_TOL=DEDUPE_TOL, MATCH_TOL=MATCH_TOL, REL_TOL=REL_TOL, ABS_TOL=ABS_TOL, ORDERS=ORDERS, SETUP=SETUP, HP=HP)
@@ -343,10 +368,10 @@ g = {k: 0 for k in keys}
 for S in SYSTEMS:
     data, key = make_data(S), key_of(S)
     true_by_n = {n: true_points(S, n, TRUE_STARTS[key]) for n in ORDERS[S.name]}
-    for n in CONTINUUM.get(S.name, ()):
+    for n in CLOSED_CURVE_ORDERS.get(S.name, ()):
         true_by_n[n] = closed_orbit_sample(S, true_by_n[n], n)
     SEEDS = [seed_info(S, OUT_DIR)["best"]]
-    continuum = CONTINUUM.get(S.name, ())
+    closed_curve = CLOSED_CURVE_ORDERS.get(S.name, ())
     per_seed, eps1, store = {}, {}, {}
     for seed in SEEDS:
         esn = make_esn(S, data, seed)
@@ -354,10 +379,10 @@ for S in SYSTEMS:
         eps1[seed] = eps1_of(S, esn, data, R0)
         Wp = (S.to_phys(esn.W_out.T) - S.to_phys(np.zeros(S.dim))).T
         w_norm = float(np.linalg.norm(Wp, 2))
-        store[seed] = {n: reservoir_cycles(S, esn, n, visited, true_by_n[n], w_norm, seed, n in continuum, true_by_n.get(1)) for n in ORDERS[S.name]}
+        store[seed] = {n: reservoir_cycles(S, esn, n, visited, true_by_n[n], w_norm, seed, n in closed_curve, true_by_n.get(1)) for n in ORDERS[S.name]}
         per_seed[seed] = dict(eps1=eps1[seed], w_out_norm_phys=w_norm, orders=store[seed])
     rep = SEEDS[pick_rep([eps1[s] for s in SEEDS])]
-    fig_cycles(S, data, store[rep], true_by_n, rep, f"{OUT_DIR}/fig/cycles_{key}.png", continuum)
+    fig_cycles(S, data, store[rep], true_by_n, rep, f"{OUT_DIR}/fig/cycles_{key}.png", closed_curve)
     t = {k: sum(r[k] for s in SEEDS for r in store[s].values()) for k in keys}
     out[S.name] = dict(key=key, dim=S.dim, diam=S.diam, L=S.L, lam=S.lam, n_lead=data["n_lead"], rep_seed=rep,
                        true_points=true_by_n, seeds=per_seed, totals=t)
@@ -368,7 +393,7 @@ for S in SYSTEMS:
           f"rep seed {rep}: eps_1={e1:.3e}  n_max={nmax_of(S, e1):.1f}")
     for n in ORDERS[S.name]:
         r = store[rep][n]
-        if n in continuum:
+        if n in closed_curve:
             ex = r["extra"]; cyc = ex["cycle_info"]
             print(f"  rep seed, n={n}: Fix(f^{n}) is a closed curve; {r['n_found']} roots of G^{n} (admissible {r['n_adm']}) = {len(cyc)} reservoir cycle(s) "
                   f"+ {ex['n_at_equilibrium']} equilibria; orbits on the true fixed-point curve {sum(c['on_orbit'] for c in cyc)}/{len(cyc)}, other {r['n_spurious']}; max eta {r['max_eta']:.1e}")

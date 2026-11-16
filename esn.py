@@ -15,18 +15,17 @@ import numpy as np
 
 
 def make_W_res(rng, dim_r, sparsity, rho):
-    """Symmetric Erdos-Renyi reservoir matrix, nonzero entries uniform in [-1, 1], rescaled to spectral norm rho."""
-    W = np.zeros((dim_r, dim_r))
+    """Symmetric Erdos-Renyi reservoir matrix, nonzero entries uniform in [-1, 1], rescaled to spectral norm rho.
+    A graph with no edges has spectral norm 0, so the rescaling is undefined: such a draw is repeated."""
     iu = np.triu_indices(dim_r, k=1)
-    keep = rng.random(len(iu[0])) < (1 - sparsity)
+    while True:
+        W = np.zeros((dim_r, dim_r))
+        keep = rng.random(len(iu[0])) < (1 - sparsity)
+        if keep.any():
+            break
     W[iu[0][keep], iu[1][keep]] = rng.uniform(-1.0, 1.0, size=keep.sum())
     W = W + W.T
-    s = np.linalg.norm(W, 2)
-    if s > 0:
-        return W * (rho / s)
-    else:
-        print("Nilpotent matrix: spectral radius scaling failed")
-        return W
+    return W * (rho / np.linalg.norm(W, 2))
 
 
 class ESN:

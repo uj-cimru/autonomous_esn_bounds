@@ -126,6 +126,10 @@ def stats(v):
 
 
 # ------------------------------------------------------------------ run
+file_name = os.path.basename(__file__)
+banner = f"=== RUNNING: {file_name} ==="
+border = "=" * len(banner)
+print(f"\n{border}\n{banner}\n{border}\n")
 os.makedirs(OUT_DIR, exist_ok=True)
 out = {}
 for S in SYSTEMS:
