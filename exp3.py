@@ -24,6 +24,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from matplotlib.legend_handler import HandlerTuple
 from esn import ESN
 from system import SYSTEMS, SETUP, HP, ORDERS, CLOSED_CURVE_ORDERS, true_points, closed_orbit_sample, solve_root, dedupe, ell_pairs, seed_info, fn_and_jac
 
@@ -339,18 +340,19 @@ def fig_cycles(S, data, res_by_n, true_by_n, seed, path, closed_curve=(), true_o
                 if len(det): ax.scatter(det[:, c[0]], det[:, c[1]], s=24, c=VERM, marker="x", label=lab_res)
             ax.set(xlabel=f"${nm[c[0]]}$", ylabel=f"${nm[c[1]]}$")
         ax.set_title(f"$n={n}$" + (": closed curve, one whole orbit" if n in closed_curve else "") if not single else None)
-    if single:
-        pr = lambda **kw: Line2D([], [], ls="", **kw)
-        H = [pr(marker=".", color=BG_COL, ms=6), pr(marker=".", color=CURVE_COL, ms=6)]
-        L = ["attractor", r"true fixed points of $f^{16}$"]
-        n_orb = len(res_by_n[ns[0]]["extra"]["cycle_info"])
-        H += [pr(marker="x", color=ORBIT_COLS[q % 3], ms=7, mew=2) for q in range(n_orb)]; L += [f"$n=16$: reservoir orbit {q + 1}" for q in range(n_orb)]
-        if true_orbit_rings:
-            H += [pr(marker="o", mfc="none", mec="0.4", ms=9, mew=1)]; L += [r"$n=16$: true $f$-orbit from $y_0$"]
-        H += [pr(marker="o", mfc="none", mec=BLACK, ms=9, mew=1.2), pr(marker="x", color=BLACK, ms=7, mew=1.5)]; L += [r"$n=1$: true equilibria", r"$n=1$: reservoir fixed points"]
-        fig.legend(H, L, loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=4, fontsize=8, columnspacing=1.6, handletextpad=0.4)
-    else:
-        shared_legend(fig, axes, ncol=4)
+        if single:                                                            # legend with fixed-size proxies: 4 columns x 2 rows, filled column by column
+            pr = lambda **kw: Line2D([], [], ls="", **kw)
+            H = [pr(marker=".", color=BG_COL, ms=6), pr(marker=".", color=CURVE_COL, ms=6)]
+            L = ["attractor", r"true fixed points of $f^{16}$"]
+            n_orb = len(res_by_n[ns[0]]["extra"]["cycle_info"])
+            H += [pr(marker="x", color=ORBIT_COLS[q % 3], ms=7, mew=2) for q in range(n_orb)]; L += [f"$n=16$: reservoir orbit {q + 1}" for q in range(n_orb)]
+            if true_orbit_rings:                                              # the rings are drawn in the colour of their orbit, so the entry shows one ring per orbit colour
+                H += [tuple(pr(marker="o", mfc="none", mec=ORBIT_COLS[q % 3], ms=6, mew=1.1) for q in range(n_orb))]; L += [r"$n=16$: true $f$-orbit from $y_0$"]
+            H += [pr(marker="o", mfc="none", mec=BLACK, ms=9, mew=1.2), pr(marker="x", color=BLACK, ms=7, mew=1.5)]; L += [r"$n=1$: true equilibria", r"$n=1$: reservoir fixed points"]
+            fig.legend(H, L, loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=4, fontsize=8, columnspacing=1.6, handletextpad=0.5, handlelength=2.6,
+                   handler_map={tuple: HandlerTuple(ndivide=None, pad=0.6)})
+        else:
+            shared_legend(fig, axes, ncol=4)    
     fig.suptitle(f"True vs reservoir periodic points of $f^n$\n{S.title}, seed {seed}{proj}", fontsize=10)
     savefig(fig, path, bottom=0.14 if single else 0.08)
 
