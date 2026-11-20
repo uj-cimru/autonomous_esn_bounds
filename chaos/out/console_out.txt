@@ -1,0 +1,122 @@
+
+============================
+=== RUNNING: seedscan.py ===
+============================
+
+[Logistic (r=3.91)] 50 seeds: 0 violations (+0 ordering) in 245000 admissible cases, ESP failures 0
+   eps_1 5.5e-10/9.7e-09/1.7e-07   n_max 30.8/36.6/42.5   empirical horizon 19/29/32 (min/med/max)
+   best seed 15: eps_1 1.2e-08, n_max 36.2, empirical horizon 32
+[Henon (a=1.4, b=0.3)] 50 seeds: 0 violations (+0 ordering) in 605000 admissible cases, ESP failures 0
+   eps_1 1.1e-09/9.5e-09/2.7e-08   n_max 42.2/44.7/49.8   empirical horizon 50/52/55 (min/med/max)
+   best seed 37: eps_1 6.7e-09, n_max 45.5, empirical horizon 55
+[Lorenz (h=0.0974)] 50 seeds: 0 violations (+0 ordering) in 2636549 admissible cases, ESP failures 0
+   eps_1 0.022/0.067/0.21   n_max 41.2/53.9/66.3   empirical horizon 42/93.5/115 (min/med/max)
+   best seed 1: eps_1 0.046, n_max 58.0, empirical horizon 115
+wrote out/seeds.json
+
+
+========================
+=== RUNNING: exp1.py ===
+========================
+
+[Logistic (r=3.91)] diam K=0.9807  L=4.083  lambda=0.4911  n_lead=70  seed 15 (best of 50)
+  eps_1=1.163e-08  n_max=36.2 (naive 37.2)  observed lead at median E >= 0.1 diam: 32  admissible origins at last lead: 70/70
+  informative window (last lead below diam K): global median 12, global uniform 11, local median 27; non-vacuous fraction global 0.174, local 0.401
+  median one-step error 9.955e-10; n_naive=37.2; n_0.1=31.5, n_0.1_med=36.6; n_emp/n_0.1=1.01, n_emp/n_0.1_med=0.88
+  training RMSE: ESN coordinates 1.558e-09, physical coordinates 1.558e-09; ||W_out||_2: ESN coordinates 22044.5, physical coordinates 22044.5
+  ESP holds: yes (chosen seed: lambda_cond -0.643 <= ln(rho) -0.052; 50/50 seeds)
+  Exp1 bounds, chosen seed: 0 violations / 4900 admissible cases (ordering violations 0); non-vacuous checks (bound < diam K): 6751
+  Exp1 bounds, 50-seed sweep: 0 violations (+0 ordering) / 245000 admissible cases; eps_1 5.5e-10/9.7e-09/1.7e-07, empirical horizon 19/29/32 (min/med/max)
+  negative control (L, ell x0.3): global bound fails 3851/4900, local bound fails 4617/4900
+[Henon (a=1.4, b=0.3)] diam K=2.937  L=4.09  lambda=0.4233  n_lead=110  seed 37 (best of 50)
+  eps_1=6.667e-09  n_max=45.5 (naive 47.0)  observed lead at median E >= 0.1 diam: 55  admissible origins at last lead: 110/110
+  informative window (last lead below diam K): global median 16, global uniform 14, local median 29; non-vacuous fraction global 0.142, local 0.264
+  median one-step error 2.073e-10; n_naive=47.0; n_0.1=40.1, n_0.1_med=48.3; n_emp/n_0.1=1.37, n_emp/n_0.1_med=1.14
+  training RMSE: ESN coordinates 3.357e-10, physical coordinates 3.357e-10; ||W_out||_2: ESN coordinates 10679.0, physical coordinates 10679.0
+  ESP holds: yes (chosen seed: lambda_cond -0.642 <= ln(rho) -0.063; 50/50 seeds)
+  Exp1 bounds, chosen seed: 0 violations / 12100 admissible cases (ordering violations 0); non-vacuous checks (bound < diam K): 11809
+  Exp1 bounds, 50-seed sweep: 0 violations (+0 ordering) / 605000 admissible cases; eps_1 1.1e-09/9.5e-09/2.7e-08, empirical horizon 50/52/55 (min/med/max)
+  negative control (L, ell x0.3): global bound fails 7286/12100, local bound fails 11596/12100
+[Lorenz (h=0.0974)] diam K=83.69  L=4.9  lambda=0.0883  n_lead=230  seed 1 (best of 50)
+  eps_1=4.643e-02  n_max=58.0 (naive 84.9)  observed lead at median E >= 0.1 diam: 115  admissible origins at last lead: 230/230
+  informative window (last lead below diam K): global median 8, global uniform 5, local median 26; non-vacuous fraction global 0.032, local 0.110
+  median one-step error 2.248e-04; n_naive=84.9; n_0.1=32.5, n_0.1_med=92.2; n_emp/n_0.1=3.54, n_emp/n_0.1_med=1.25
+  training RMSE: ESN coordinates 6.600e-06, physical coordinates 1.606e-04; ||W_out||_2: ESN coordinates 239.6, physical coordinates 5804.6
+  ESP holds: yes (chosen seed: lambda_cond -0.379 <= ln(rho) -0.059; 50/50 seeds)
+  Exp1 bounds, chosen seed: 0 violations / 52900 admissible cases (ordering violations 0); non-vacuous checks (bound < diam K): 17220
+  Exp1 bounds, 50-seed sweep: 0 violations (+0 ordering) / 2636549 admissible cases; eps_1 0.022/0.067/0.21, empirical horizon 42/93.5/115 (min/med/max)
+  negative control (L, ell x0.1): global bound fails 49077/52900, local bound fails 50890/52900
+TOTAL exp1 (chosen seeds): 0 bound violations + 0 ordering violations in 69900 admissible cases (35780 non-vacuous checks); ESP failures 0; negative control fails 127317/139800
+
+
+========================
+=== RUNNING: exp2.py ===
+========================
+
+[Logistic (r=3.91)] diam K=0.9807  L=4.083  lambda=0.4911  n_lead=70  rep seed 15: eps_1=1.163e-08  n_max=36.2
+  true points per n: n=1: 1, n=2: 3, n=3: 7, n=4: 7
+  n=1: found 1, exact 1, prime period n: 1, max residual 3.20e-10, max root-finding residual 1.1e-16
+  n=2: found 3, exact 3, prime period n: 2, max residual 1.82e-08, max root-finding residual 2.2e-16
+  n=3: found 7, exact 7, prime period n: 6, max residual 1.45e-08, max root-finding residual 1.0e-15
+  n=4: found 7, exact 7, prime period n: 4, max residual 2.24e-07, max root-finding residual 1.1e-15
+  prime period n: n=1: 1, n=2: 2, n=3: 6, n=4: 4  (of 18 fixed points of the f^n)
+  periodic points theorem (true periodic points part): 0 violations / 18 admissible of 18 (non-vacuous bound checks: 90)
+  fixed-point residual growth: 0 violations / 70 admissible leads (non-vacuous bound checks: 82)
+  n=1: 1 points; tightest bound / diam(K) in [3.26e-10, 3.26e-10]; smallest global bound / diam(K) 3.26e-10; max residual / tightest bound 1.000000; all on or below the diagonal (within tolerance): True
+  n=2: 2 points; tightest bound / diam(K) in [1.60e-08, 1.85e-08]; smallest global bound / diam(K) 1.88e-08; max residual / tightest bound 1.000000; all on or below the diagonal (within tolerance): True
+  n=3: 6 points; tightest bound / diam(K) in [9.83e-09, 4.25e-08]; smallest global bound / diam(K) 2.83e-08; max residual / tightest bound 0.641148; all on or below the diagonal (within tolerance): True
+  n=4: 4 points; tightest bound / diam(K) in [4.68e-08, 2.30e-07]; smallest global bound / diam(K) 1.21e-07; max residual / tightest bound 1.000000; all on or below the diagonal (within tolerance): True
+  Effective local bound first exceeds diam(K) at lead 27 (leads shown: 1..52)
+[Henon (a=1.4, b=0.3)] diam K=2.937  L=4.09  lambda=0.4233  n_lead=110  rep seed 37: eps_1=6.667e-09  n_max=45.5
+  true points per n: n=1: 2, n=2: 4, n=3: 2, n=4: 8
+  n=1: found 2, exact 2, prime period n: 2, max residual 4.90e-08, max root-finding residual 0.0e+00
+  n=2: found 4, exact 4, prime period n: 2, max residual 2.05e-07, max root-finding residual 6.7e-16
+  n=3: found 2, exact 2, prime period n: 0, max residual 7.15e-07, max root-finding residual 4.1e-15
+  n=4: found 8, exact 8, prime period n: 4, max residual 2.37e-06, max root-finding residual 8.0e-14
+  prime period n: n=1: 2, n=2: 2, n=3: 0, n=4: 4  (of 16 fixed points of the f^n)
+  periodic points theorem (true periodic points part): 0 violations / 16 admissible of 16 (non-vacuous bound checks: 80)
+  fixed-point residual growth: 0 violations / 220 admissible leads (non-vacuous bound checks: 149)
+  n=1: 2 points; tightest bound / diam(K) in [1.60e-10, 1.67e-08]; smallest global bound / diam(K) 1.60e-10; max residual / tightest bound 1.000000; all on or below the diagonal (within tolerance): True
+  n=2: 2 points; tightest bound / diam(K) in [2.76e-10, 3.91e-10]; smallest global bound / diam(K) 3.28e-10; max residual / tightest bound 0.851095; all on or below the diagonal (within tolerance): True
+  n=4: 4 points; tightest bound / diam(K) in [6.74e-10, 1.21e-09]; smallest global bound / diam(K) 3.60e-09; max residual / tightest bound 0.558996; all on or below the diagonal (within tolerance): True
+  Effective local bound first exceeds diam(K) at lead 16 (leads shown: 1..61)
+[Lorenz (h=0.0974)] diam K=83.69  L=4.9  lambda=0.0883  n_lead=230  rep seed 1: eps_1=4.643e-02  n_max=58.0
+  true points per n: n=1: 2, n=16: 16
+  n=1: found 2, exact None, prime period n: 2, max residual 9.84e-03, max root-finding residual 5.3e-14
+  n=16: found 16, exact None, prime period n: 16, max residual 6.91e-03, max root-finding residual 8.8e-13
+  equilibria: max deviation from analytic 4.7e-14; multiplier moduli [0.25932993410682625, 1.009194769760777, 1.009194769760777]; arg 0.993
+  prime period n: n=1: 2, n=16: 16  (of 18 fixed points of the f^n)
+  periodic points theorem (true periodic points part): 0 violations / 18 admissible of 18 (non-vacuous bound checks: 42)
+  fixed-point residual growth: 0 violations / 460 admissible leads (non-vacuous bound checks: 223)
+  n=1: 2 points; tightest bound / diam(K) in [1.72e-06, 1.18e-04]; smallest global bound / diam(K) 1.72e-06; max residual / tightest bound 1.000000; all on or below the diagonal (within tolerance): True
+  n=16: 16 points; tightest bound / diam(K) in [2.51e-03, 3.18e-02]; smallest global bound / diam(K) 2.62e+04; max residual / tightest bound 0.011065; all on or below the diagonal (within tolerance): True
+  Effective local bound first exceeds diam(K) at lead 38 (leads shown: 1..73)
+TOTAL exp2: 0 violations in 802 admissible cases (periodic 0/52, fixed-point leads 0/750; 666 non-vacuous checks)
+
+
+========================
+=== RUNNING: exp3.py ===
+========================
+
+[Logistic (r=3.91)] diam K=0.9807  L=4.083  lambda=0.4911  n_lead=70  rep seed 15: eps_1=1.163e-08  n_max=36.2
+  rep seed, n=1: true 1, found 4 (admissible 1), matched 1, spurious 0, max eta 3.5e-08
+  rep seed, n=2: true 3, found 6 (admissible 3), matched 3, spurious 0, max eta 2.7e-07
+  rep seed, n=3: true 7, found 9 (admissible 7), matched 7, spurious 0, max eta 6.1e-07
+  rep seed, n=4: true 7, found 9 (admissible 7), matched 7, spurious 0, max eta 8.3e-07
+  chosen seed: found 28 (admissible 18), matched 18/18 true, spurious 0; violations: periodic points theorem (reservoir cycles part) 0, periodic-orbit detection corollary 0, kappa bound 0, error accumulation lemma 0 / 18 admissible
+[Henon (a=1.4, b=0.3)] diam K=2.937  L=4.09  lambda=0.4233  n_lead=110  rep seed 37: eps_1=6.667e-09  n_max=45.5
+  rep seed, n=1: true 2, found 3 (admissible 2), matched 2, spurious 0, max eta 2.5e-08
+  rep seed, n=2: true 4, found 8 (admissible 4), matched 4, spurious 0, max eta 4.5e-08
+  rep seed, n=3: true 2, found 9 (admissible 2), matched 2, spurious 0, max eta 6.9e-07
+  rep seed, n=4: true 8, found 10 (admissible 8), matched 8, spurious 0, max eta 9.5e-08
+  chosen seed: found 30 (admissible 16), matched 16/16 true, spurious 0; violations: periodic points theorem (reservoir cycles part) 0, periodic-orbit detection corollary 0, kappa bound 0, error accumulation lemma 0 / 16 admissible
+[Lorenz (h=0.0974)] diam K=83.69  L=4.9  lambda=0.0883  n_lead=230  rep seed 1: eps_1=4.643e-02  n_max=58.0
+  rep seed, n=1: true 2, found 22 (admissible 2), matched 2, spurious 0, max eta 8.7e-07
+  rep seed, n=16: Fix(f^16) is a closed curve; 25 roots of G^16 (admissible 25) = 3 reservoir cycle(s) + 2 equilibria; orbits on the true fixed-point curve 3/3, other 0; max eta 4.6e-07
+    true orbit multipliers |eig Df^16|: [4.713 1.    0.   ]
+    orbit 1: prime period 16, 12/16 points found by Newton; all points within 0.0007 of Fix(f^16) (diam K 84); follows the true f-orbit from y_0 to within 0.0023; multipliers |eig DG^16|: [4.708  1.0007 0.0179]
+    orbit 2: prime period 16, 10/16 points found by Newton; all points within 0.0007 of Fix(f^16) (diam K 84); follows the true f-orbit from y_0 to within 0.0034; multipliers |eig DG^16|: [4.7126 0.9993 0.0184]
+    orbit 3: prime period 16, 1/16 points found by Newton; all points within 0.0008 of Fix(f^16) (diam K 84); follows the true f-orbit from y_0 to within 0.0013; multipliers |eig DG^16|: [4.7081 1.0011 0.0176]
+  chosen seed: found 47 (admissible 27), matched 2/2 true, spurious 0; violations: periodic points theorem (reservoir cycles part) 0, periodic-orbit detection corollary 0, kappa bound 0, error accumulation lemma 0 / 27 admissible
+TOTAL exp3: 0 violations in 61 admissible roots (found 105, matched 36 of 36 true, spurious 0)
+
