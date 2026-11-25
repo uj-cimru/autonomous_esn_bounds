@@ -1,0 +1,10 @@
+# Figures written with --high-quality
+out/fig_high_quality/
+
+# Python / editor
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store

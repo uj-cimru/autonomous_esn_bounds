@@ -8,8 +8,8 @@ Checks:
                                  plus the local <= global ordering
   practical prediction horizon   n_max vs the naive ln(diam/eps)/lambda, vs the observed saturation lead
   negative control               L and ell_k shrunk; the bounds must then fail
-Figures: bounds_<system>.png and forecast.png.
-Run:  python exp1.py
+Figures: bounds.png and forecast.png.
+Run:  python src/exp1.py   (add  --high-quality  for high-quality figures)
 """
 import json, math, os
 import numpy as np
@@ -19,10 +19,9 @@ import matplotlib.pyplot as plt
 import figstyle as fs
 fs.apply()
 from esn import ESN
-from system import SYSTEMS, SETUP, HP, ell_pairs, seed_info
+from system import SYSTEMS, SETUP, HP, ell_pairs, seed_info, OUT_DIR, OUT_REL
 
 # ------------------------------------------------------------------ settings
-OUT_DIR = "out"
 # reservoir seed: the best one per system, chosen once by seedscan.py (out/seeds.json); the data orbit is the same for all seeds
 THETA = 0.1                             # saturation threshold: median error >= THETA * diam(K)
 SHRINK = {"logistic": 0.3, "henon": 0.3, "lorenz": 0.1}   # negative control: shrunk constants (Lorenz needs 0.1, its L is loose)
@@ -228,10 +227,6 @@ def run_seed(S, data, seed, x_long_n):
 
 
 # ------------------------------------------------------------------ figures
-def savefig(fig, path):
-    fig.tight_layout(); fig.savefig(path, dpi=300); plt.close(fig)
-
-
 def lead_hit(S, d):
     """Per origin: first lead with E_n >= THETA * diam K (n_lead + 1 if never), shape (n_pairs,)."""
     hit = d["E"] >= THETA * S.diam
@@ -350,8 +345,8 @@ file_name = os.path.basename(__file__)
 banner = f"=== RUNNING: {file_name} ==="
 border = "=" * len(banner)
 print(f"\n{border}\n{banner}\n{border}\n")
-os.makedirs(f"{OUT_DIR}/fig", exist_ok=True)
-config = dict(OUT_DIR=OUT_DIR, THETA=THETA, SHRINK=SHRINK, N_CLE=N_CLE, T_TRANS_CLE=T_TRANS_CLE,
+os.makedirs(fs.FIG_DIR, exist_ok=True)
+config = dict(OUT_DIR=OUT_REL, THETA=THETA, SHRINK=SHRINK, N_CLE=N_CLE, T_TRANS_CLE=T_TRANS_CLE,
               ESP_STEPS=ESP_STEPS, N_EXTRA=N_EXTRA, REL_TOL=REL_TOL, ABS_TOL=ABS_TOL, SETUP=SETUP, HP=HP)
 out, fc_items, bd_items = {}, [], []
 g = dict(n_cases=0, n_violations=0, n_ordering_violations=0, n_nonvacuous=0, control_fail=0, control_cases=0, esp_fail=0)
@@ -392,8 +387,8 @@ for S in SYSTEMS:
     g["n_cases"] += t["n_adm"]; g["n_violations"] += t["viol_any_bound"]; g["n_ordering_violations"] += t["viol_ordering"]
     g["n_nonvacuous"] += t["nonvacuous"]; g["control_fail"] += t["control_fail_global"] + t["control_fail_local"]
     g["control_cases"] += 2 * t["control_cases"]; g["esp_fail"] += t["esp_fail"]
-fig_bounds_all(bd_items, f"{OUT_DIR}/fig/bounds.png")
-fig_forecast(fc_items, f"{OUT_DIR}/fig/forecast.png")
+fig_bounds_all(bd_items, f"{fs.FIG_DIR}/bounds.png")
+fig_forecast(fc_items, f"{fs.FIG_DIR}/forecast.png")
 with open(f"{OUT_DIR}/exp1.json", "w") as fh:
     json.dump(clean(dict(config=config, systems=out, grand_totals=g)), fh, default=jconv)
 print(f"TOTAL exp1 (chosen seeds): {g['n_violations']} bound violations + {g['n_ordering_violations']} ordering violations in {g['n_cases']} admissible cases "

@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below. To cite the paper, see the README."
+title: "Code for: Error Bounds and Periodic-Point Approximation in Autonomous Echo State Networks"
+type: software
+repository-code: "https://github.com/uj-cimru/autonomous_esn_bounds"
+license: GPL-3.0-only
+authors:
+  - family-names: Jooma Abbajee
+    given-names: Taheer
+    affiliation: "Department of Mathematics and Applied Mathematics, University of Johannesburg, South Africa"
+  - family-names: Anderson
+    given-names: Keegan Doig
+    affiliation: "Department of Mathematics and Applied Mathematics, University of Johannesburg; National Institute for Theoretical and Computational Sciences, Stellenbosch University, South Africa"
+  - family-names: Bhamjee
+    given-names: Muaaz
+    affiliation: "Clean Energy Research Group, Department of Mechanical and Aeronautical Engineering, University of Pretoria, South Africa"
+  - family-names: Visaya
+    given-names: Maria Vivien
+    affiliation: "Department of Mathematics and Applied Mathematics, University of Johannesburg; National Institute for Theoretical and Computational Sciences, Stellenbosch University, South Africa"

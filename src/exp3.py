@@ -1,6 +1,6 @@
 """exp3: Experiment 3 (periodic orbits of the autonomous reservoir G).
 
-Roots r of G^n(r) = r (n in ORDERS) are found by multistart Newton in reservoir space (G^n and its Jacobian by
+Roots r of G^n(r) = r (n in ORDERS) are found by multistart root finding (Powell hybrid method) in reservoir space (G^n and its Jacobian by
 composing esn.G and esn.DG). For the outputs y_k = W_out G^k(r), mapped back with to_phys, with eta = ||G^n(r) - r||
 and kappa = ||y_n - y_0||; ||W_out||_2 is the physical readout norm.
 
@@ -15,7 +15,7 @@ Checks:
   closed-curve orders            roots grouped into G-orbits, each compared as a whole with the true closed orbit: distance to
                                  Fix(f^n), tracking error vs the true f-orbit from y_0, multipliers |eig DG^n| vs |eig Df^n|
 Figures: cycles_<system>.png.
-Run:  python exp3.py
+Run:  python src/exp3.py   (add  --high-quality  for high-quality figures)
 """
 import json, math, os
 import numpy as np
@@ -28,16 +28,15 @@ from matplotlib.legend_handler import HandlerTuple
 import figstyle as fs
 fs.apply()
 from esn import ESN
-from system import SYSTEMS, SETUP, HP, ORDERS, CLOSED_CURVE_ORDERS, true_points, closed_orbit_sample, solve_root, dedupe, ell_pairs, seed_info, fn_and_jac
+from system import SYSTEMS, SETUP, HP, ORDERS, CLOSED_CURVE_ORDERS, true_points, closed_orbit_sample, solve_root, dedupe, ell_pairs, seed_info, fn_and_jac, OUT_DIR, OUT_REL
 
 # ------------------------------------------------------------------ settings
-OUT_DIR = "out"
 # reservoir seed: the best one per system, chosen once by seedscan.py (out/seeds.json)
-TRUE_STARTS = {"logistic": 200, "henon": 200, "lorenz": 40}   # Newton starts per order for the true periodic points
+TRUE_STARTS = {"logistic": 200, "henon": 200, "lorenz": 40}   # root-finding starts per order for the true periodic points
 N_STARTS = 300                              # multistart points per order in reservoir space (half from visited states, half uniform)
-ROOT_TOL = 1e-6                             # Newton accepts ||G^n(r) - r|| <= ROOT_TOL; eta enters the bounds, so approximate roots are fine
+ROOT_TOL = 1e-6                             # the root finder accepts ||G^n(r) - r|| <= ROOT_TOL; eta enters the bounds, so approximate roots are fine
 DEDUPE_TOL = 1e-4                           # roots closer than this (reservoir space) are the same root
-INFORMED_STARTS = False                     # add reservoir states driven along each true cycle to the Newton starts (False: independent matching)
+INFORMED_STARTS = False                     # add reservoir states driven along each true cycle to the root-finding starts (False: independent matching)
 WARM = 200                                  # history length used to build those informed starts
 CURVE_TOL = 0.001                           # closed-curve orders: a cycle is on the true curve if all its points are within CURVE_TOL * diam K
 SAME_CYCLE_TOL = 1e-3                       # closed-curve orders: roots this close (reservoir space) to the G-orbit of another root are the same cycle
@@ -153,7 +152,7 @@ def Gn_and_jac(esn, r, n):
 
 
 def find_roots(esn, n, starts):
-    """Multistart Newton roots of G^n(r) - r = 0, de-duplicated. Shape (m, dim_r)."""
+    """Multistart roots (Powell hybrid method) of G^n(r) - r = 0, de-duplicated. Shape (m, dim_r)."""
     def F(r):
         y, J = Gn_and_jac(esn, r, n)
         return y - r, J - np.eye(esn.dim_r)
@@ -366,8 +365,8 @@ file_name = os.path.basename(__file__)
 banner = f"=== RUNNING: {file_name} ==="
 border = "=" * len(banner)
 print(f"\n{border}\n{banner}\n{border}\n")
-os.makedirs(f"{OUT_DIR}/fig", exist_ok=True)
-config = dict(OUT_DIR=OUT_DIR, TRUE_STARTS=TRUE_STARTS, N_STARTS=N_STARTS, ROOT_TOL=ROOT_TOL,
+os.makedirs(fs.FIG_DIR, exist_ok=True)
+config = dict(OUT_DIR=OUT_REL, TRUE_STARTS=TRUE_STARTS, N_STARTS=N_STARTS, ROOT_TOL=ROOT_TOL,
               DEDUPE_TOL=DEDUPE_TOL, MATCH_TOL=MATCH_TOL, REL_TOL=REL_TOL, ABS_TOL=ABS_TOL, ORDERS=ORDERS, SETUP=SETUP, HP=HP)
 out = {}
 keys = ("n_true", "n_found", "n_adm", "n_matched", "n_spurious", "viol_reservoir_cycles", "viol_orbit_detection", "viol_kappa_bound", "viol_error_accumulation")
@@ -389,7 +388,7 @@ for S in SYSTEMS:
         store[seed] = {n: reservoir_cycles(S, esn, n, visited, true_by_n[n], w_norm, seed, n in closed_curve, true_by_n.get(1)) for n in ORDERS[S.name]}
         per_seed[seed] = dict(eps1=eps1[seed], w_out_norm_phys=w_norm, orders=store[seed])
     rep = SEEDS[pick_rep([eps1[s] for s in SEEDS])]
-    fig_cycles(S, data, store[rep], true_by_n, rep, f"{OUT_DIR}/fig/cycles_{key}.png", closed_curve)
+    fig_cycles(S, data, store[rep], true_by_n, rep, f"{fs.FIG_DIR}/cycles_{key}.png", closed_curve)
     t = {k: sum(r[k] for s in SEEDS for r in store[s].values()) for k in keys}
     out[S.name] = dict(key=key, dim=S.dim, diam=S.diam, L=S.L, lam=S.lam, n_lead=data["n_lead"], rep_seed=rep,
                        true_points=true_by_n, seeds=per_seed, totals=t)
@@ -406,7 +405,7 @@ for S in SYSTEMS:
                   f"+ {ex['n_at_equilibrium']} equilibria; orbits on the true fixed-point curve {sum(c['on_orbit'] for c in cyc)}/{len(cyc)}, other {r['n_spurious']}; max eta {r['max_eta']:.1e}")
             print(f"    true orbit multipliers |eig Df^{n}|: {np.round(ex['mult_true'], 3)}")
             for q, c_ in enumerate(cyc, 1):
-                print(f"    orbit {q}: prime period {c_['period']}, {c_['n_roots_found']}/{c_['period']} points found by Newton; all points within {c_['dist_to_orbit']:.4f} of Fix(f^{n}) "
+                print(f"    orbit {q}: prime period {c_['period']}, {c_['n_roots_found']}/{c_['period']} points found by root finding; all points within {c_['dist_to_orbit']:.4f} of Fix(f^{n}) "
                       f"(diam K {S.diam:.0f}); follows the true f-orbit from y_0 to within {c_['tracking_error']:.4f}; multipliers |eig DG^{n}|: {np.round(c_['mult'], 4)}")
             continue
         print(f"  rep seed, n={n}: true {r['n_true']}, found {r['n_found']} (admissible {r['n_adm']}), "

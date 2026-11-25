@@ -7,11 +7,11 @@ Checks:
   closed-curve order             Lorenz n = 16: Fix(f^n) is a closed curve; one orbit of f (n points) is used instead
   fixed-point residual growth    ||fhat_{t+n} - x*|| from each true fixed point of f (constant-input reservoir
                                  state), leads 1 .. n_lead, vs the same bounds
-  completeness (maps)            true points found by multistart Newton vs the exact count of real fixed points of
+  completeness (maps)            true points found by multistart root finding vs the exact count of real fixed points of
                                  f^n in K (sympy: root count for logistic, Groebner basis for Henon); prime periods
   Lorenz equilibria              vs the analytic values, and the multipliers of the linearisation
 Figures: periodic_true.png and fp_residual.png.
-Run:  python exp2.py
+Run:  python src/exp2.py   (add  --high-quality  for high-quality figures)
 """
 import json, math, os
 import numpy as np
@@ -22,12 +22,11 @@ import matplotlib.pyplot as plt
 import figstyle as fs
 fs.apply()
 from esn import ESN
-from system import SYSTEMS, R_LOG, A_HEN, B_HEN, RHO, BETA, SETUP, HP, PP_NS, CLOSED_CURVE_ORDERS, true_points, closed_orbit_sample, ell_pairs, seed_info
+from system import SYSTEMS, R_LOG, A_HEN, B_HEN, RHO, BETA, SETUP, HP, PP_NS, CLOSED_CURVE_ORDERS, true_points, closed_orbit_sample, ell_pairs, seed_info, OUT_DIR, OUT_REL
 
 # ------------------------------------------------------------------ settings
-OUT_DIR = "out"
 # reservoir seed: the best one per system, chosen once by seedscan.py (out/seeds.json)
-TRUE_STARTS = {"logistic": 200, "henon": 200, "lorenz": 40}   # Newton starts per order for the true periodic points
+TRUE_STARTS = {"logistic": 200, "henon": 200, "lorenz": 40}   # root-finding starts per order for the true periodic points
 WARM = 1000                                 # length of the periodic history that drives the reservoir before x*
 CONST_STEPS = 1000                          # constant-input steps for the reservoir state at a fixed point
 N_EXTRA = 15                                # fp_residual figure: leads 1 .. ceil(n_max) + N_EXTRA (capped at n_lead)
@@ -225,10 +224,6 @@ def shared_legend(fig, axes, ncol):
     fig.legend(list(seen.values()), list(seen.keys()), loc="lower center", bbox_to_anchor=(0.5, 0.03), ncol=ncol, fontsize=8)
 
 
-def savefig(fig, path):
-    fig.tight_layout(); fig.savefig(path, dpi=300); plt.close(fig)
-
-
 N_COLOUR = {1: BLACK, 2: BLUE, 3: GREEN, 4: VERM, 16: "#CC79A7"}       # one colour per period n, the same in every panel
 
 
@@ -318,8 +313,8 @@ file_name = os.path.basename(__file__)
 banner = f"=== RUNNING: {file_name} ==="
 border = "=" * len(banner)
 print(f"\n{border}\n{banner}\n{border}\n")
-os.makedirs(f"{OUT_DIR}/fig", exist_ok=True)
-config = dict(OUT_DIR=OUT_DIR, TRUE_STARTS=TRUE_STARTS, WARM=WARM, CONST_STEPS=CONST_STEPS,
+os.makedirs(fs.FIG_DIR, exist_ok=True)
+config = dict(OUT_DIR=OUT_REL, TRUE_STARTS=TRUE_STARTS, WARM=WARM, CONST_STEPS=CONST_STEPS,
               N_EXTRA=N_EXTRA, REL_TOL=REL_TOL, ABS_TOL=ABS_TOL,
               PP_NS={k: v for k, v in PP_NS.items()}, SETUP=SETUP, HP=HP)
 out, fig_per, fig_fp = {}, [], []
@@ -327,7 +322,7 @@ g = dict(periodic_adm=0, periodic_viol=0, periodic_nonvac=0, fixed_point_adm=0, 
 for S in SYSTEMS:
     data, key = make_data(S), key_of(S)
     pts_by_n = {n: true_points(S, n, TRUE_STARTS[key]) for n in PP_NS[S.name]}
-    for n in CLOSED_CURVE_ORDERS.get(S.name, ()):                                 # closed curve of fixed points: a fixed sample, not the Newton roots
+    for n in CLOSED_CURVE_ORDERS.get(S.name, ()):                                 # closed curve of fixed points: a fixed sample, not the roots
         pts_by_n[n] = closed_orbit_sample(S, pts_by_n[n], n, per_step=1)      # one cycle of f: n points
     fixed = pts_by_n[1] if 1 in pts_by_n else true_points(S, 1, TRUE_STARTS[key])
     SEEDS = [seed_info(S, OUT_DIR)["best"]]
@@ -387,8 +382,8 @@ for S in SYSTEMS:
     out[S.name] = dict(key=key, dim=S.dim, diam=S.diam, L=S.L, lam=S.lam, n_lead=data["n_lead"], rep_seed=rep,
                        true_points={n: p for n, p in pts_by_n.items()}, by_order=by_order, equilibria=equil, seeds=per_seed, totals=t,
                        fig4=fig4, fig5_local_crossing_lead=cross5, fig5_leads_shown=m)
-fig_periodic_true(fig_per, f"{OUT_DIR}/fig/periodic_true.png")
-fig_fp_residual(fig_fp, f"{OUT_DIR}/fig/fp_residual.png")
+fig_periodic_true(fig_per, f"{fs.FIG_DIR}/periodic_true.png")
+fig_fp_residual(fig_fp, f"{fs.FIG_DIR}/fp_residual.png")
 with open(f"{OUT_DIR}/exp2.json", "w") as fh:
     json.dump(clean(dict(config=config, systems=out, grand_totals=g)), fh, default=jconv)
 print(f"TOTAL exp2: {g['periodic_viol'] + g['fixed_point_viol']} violations in {g['periodic_adm'] + g['fixed_point_adm']} admissible cases "

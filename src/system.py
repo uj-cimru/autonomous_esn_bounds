@@ -8,7 +8,7 @@ Contents:
   SETUP, HP                      warm-up / training / lead lengths and reservoir hyperparameters per system
   PP_NS, ORDERS, CLOSED_CURVE_ORDERS       periodic orders for exp2 and exp3; Lorenz n = 16 is a closed curve of fixed
                                  points of f^n
-  true_points                    fixed points of f^n in K by multistart Newton (with fn_and_jac, solve_root, dedupe)
+  true_points                    fixed points of f^n in K by multistart root finding (with fn_and_jac, solve_root, dedupe)
   closed_orbit_sample            sample of a closed curve of fixed points of f^n (orders in CLOSED_CURVE_ORDERS)
   ell_pairs                      local Lipschitz constants ell_k on the segments between true and predicted states
   seed_info                      entry of out/seeds.json for a system (written by seedscan.py)
@@ -18,6 +18,9 @@ import json, os
 import numpy as np
 from itertools import product
 from scipy.optimize import root
+
+OUT_REL = "out"                                                                                 # results folder, next to src/
+OUT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), OUT_REL)   # absolute path, independent of the working directory
 
 
 class System:
@@ -219,7 +222,7 @@ def _orbit(S):
 
 
 def true_points(S, n, n_starts=200, seed=0, tol=1e-10):
-    """Fixed points of f^n in K (period dividing n), by multistart Newton from near-recurrent orbit points and
+    """Fixed points of f^n in K (period dividing n), by multistart root finding (Powell hybrid method) from near-recurrent orbit points and
     uniform points in K. Shape (m, dim), sorted."""
     orb = _orbit(S)
     res = np.linalg.norm(fn_and_jac(S, orb, n)[0] - orb, axis=1)
@@ -251,9 +254,9 @@ def ell_pairs(S, Xt, Xh):
 
 
 # ---------------------------------------------------------------- seed selection (written once by seedscan.py, loaded by exp1-3)
-def seed_info(S, out_dir="out"):
+def seed_info(S, out_dir=OUT_DIR):
     """Entry of out/seeds.json for system S: {'best': seed, 'table': {...}, 'per_seed': [...], ...}."""
     path = os.path.join(out_dir, "seeds.json")
     if not os.path.exists(path):
-        raise SystemExit(f"{path} not found: run  python seedscan.py  first (50-seed sweep; it records the best seed per system)")
+        raise SystemExit(f"{path} not found: run  python src/seedscan.py  first (50-seed sweep; it records the best seed per system)")
     return json.load(open(path))[S.name]

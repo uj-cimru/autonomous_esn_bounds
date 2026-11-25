@@ -8,15 +8,14 @@ Per seed (N_SEEDS per system): train the ESN, forecast from the test origins, an
 Best seed per system: largest empirical saturation lead n_emp (median error >= THETA * diam K), ties broken by
 smaller eps_1. The selection uses the test origins that the figures show, so say so when quoting horizon numbers.
 Output: out/seeds.json (best seed, 50-seed summary table, per-seed eps_1, n_max, n_emp).
-Run:  python seedscan.py
+Run:  python src/seedscan.py
 """
 import json, math, os
 import numpy as np
 from esn import ESN
-from system import SYSTEMS, SETUP, HP, ell_pairs
+from system import SYSTEMS, SETUP, HP, ell_pairs, OUT_DIR, OUT_REL
 
 N_SEEDS = 50
-OUT_DIR = "out"
 THETA = 0.1                             # saturation threshold: median error >= THETA * diam(K)
 REL_TOL, ABS_TOL = 1e-9, 1e-12          # slack: relative, and absolute (times diam K)
 
@@ -159,5 +158,5 @@ for S in SYSTEMS:
     print(f"   best seed {best['seed']}: eps_1 {best['eps1']:.2g}, n_max {best['nmax']:.1f}, empirical horizon {best['n_emp']}")
 with open(f"{OUT_DIR}/seeds.json", "w") as fh:
     json.dump(out, fh)
-print(f"wrote {OUT_DIR}/seeds.json")
+print(f"wrote {OUT_REL}/seeds.json")
 print()

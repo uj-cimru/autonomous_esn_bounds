@@ -1,7 +1,43 @@
-"""Journal figure style (AIP / Chaos): final-size figures, >= 8 pt text, vector PDF + 600 dpi PNG.
-Widths: single column 3.37 in, double column 6.69 in. Design every figure at its final size so nothing is rescaled in LaTeX."""
+"""figstyle: figure style and figure output (library module, imported by exp1-3).
+
+Contents:
+  apply                          matplotlib style: serif (STIX) text of 8 pt, figures designed at their final size
+  W1, W2                         single-column (3.37 in) and double-column (6.69 in) figure widths
+  save                           writes a figure: watermarked PNG at PREVIEW_DPI (default), or vector PDF and PNG at
+                                 HIGH_QUALITY_DPI without watermark (with --high-quality)
+  watermark                      diagonal lines, tiled text and a footer note (settings: WM_*)
+  FIG_DIR                        output folder: out/fig/, or out/fig_high_quality/ (with --high-quality)
+  panel_label, sys_label, short_name, free_label       panel titles, system labels and reference-line labels
+Run:  none (imported); add  --high-quality  (or set HIGH_QUALITY=1) to an experiment script, e.g.
+      python src/exp1.py --high-quality
+"""
+import os, sys
 import matplotlib as mpl
 import numpy as np
+
+OUT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "out")   # <repo>/out
+PREVIEW_DPI = 150
+HIGH_QUALITY_DPI = 600
+WM_TEXT = "PREPRINT  \u00b7  LOW-RES PREVIEW"                              # tiled diagonal watermark text
+WM_FOOTER = "Low-resolution preview. Full-resolution figures: see the arXiv preprint."
+WM_COLOR, WM_ALPHA = "0.30", 0.25                                       # watermark colour (grey level) and opacity
+WM_SPACING_IN = 0.55                                                    # distance between watermark lines (inches)
+
+
+def _high_quality():
+    """True if --high-quality is on the command line, or HIGH_QUALITY is set to 1/true/yes/on in the environment."""
+    if "--high-quality" in sys.argv:
+        return True
+    v = os.environ.get("HIGH_QUALITY", "0").strip().lower()
+    if v not in ("0", "1", "true", "false", "yes", "no", "on", "off"):
+        raise SystemExit(f"HIGH_QUALITY={v!r}: use 1 or 0")
+    return v in ("1", "true", "yes", "on")
+
+
+HIGH_QUALITY = _high_quality()
+FIG_DIR = os.path.join(OUT_DIR, "fig_high_quality" if HIGH_QUALITY else "fig")      # where the experiment scripts write their figures
+print("[figstyle] " + ("high-quality figures (PDF + PNG) -> out/fig_high_quality/" if HIGH_QUALITY
+                       else f"preview figures (watermarked PNG, {PREVIEW_DPI} dpi) -> out/fig/; add --high-quality for full quality"))
 
 W1, W2 = 3.37, 6.69            # inches
 LS = 0.45                      # scale for marker sizes / line widths that were tuned for large figures
@@ -15,7 +51,7 @@ def apply():
         "xtick.major.width": 0.6, "ytick.major.width": 0.6, "xtick.minor.width": 0.5, "ytick.minor.width": 0.5,
         "xtick.major.size": 3, "ytick.major.size": 3, "xtick.minor.size": 1.8, "ytick.minor.size": 1.8,
         "legend.frameon": False, "legend.handlelength": 2.0, "legend.columnspacing": 1.2, "legend.handletextpad": 0.5,
-        "pdf.fonttype": 42, "ps.fonttype": 42, "savefig.dpi": 600,
+        "pdf.fonttype": 42, "ps.fonttype": 42, "savefig.dpi": HIGH_QUALITY_DPI if HIGH_QUALITY else PREVIEW_DPI,
     })
 
 
@@ -24,10 +60,32 @@ def panel_label(ax, text):
     ax.set_title(text, loc="left", fontsize=8, pad=3)
 
 
+def watermark(fig):
+    """Preview watermark: 45-degree lines across the whole figure, tiled diagonal text on the lines, and a footer note, added as
+    figure-level artists above the axes so that the layout is unchanged."""
+    from matplotlib.lines import Line2D
+    W, H = fig.get_size_inches()
+    t = fig.dpi_scale_trans                                              # inch coordinates: 45-degree lines stay 45 degrees
+    step = WM_SPACING_IN * np.sqrt(2)                                    # spacing along an axis for a perpendicular spacing WM_SPACING_IN
+    for k, x0 in enumerate(np.arange(-H, W, step)):
+        fig.add_artist(Line2D([x0, x0 + H], [0, H], transform=t, color=WM_COLOR, alpha=WM_ALPHA, lw=0.5, zorder=1000))
+    for k, x0 in enumerate(np.arange(-H, W, 4 * step)):                  # text on every fourth line, staggered along the line
+        for y0 in np.arange(0.35 * (k % 2), H, 1.9):
+            fig.text(x0 + y0, y0, WM_TEXT, transform=t, rotation=45, rotation_mode="anchor", ha="left", va="bottom",
+                     fontsize=7, color=WM_COLOR, alpha=WM_ALPHA + 0.2, zorder=1001, clip_on=True)
+    fig.text(0.995, 0.004, WM_FOOTER, ha="right", va="bottom", fontsize=5, color=WM_COLOR, alpha=0.9, zorder=1002)
+
+
 def save(fig, path):
-    """Write <path without extension>.pdf (vector, for submission) and .png (600 dpi). No cropping: the size is the design size."""
+    """Write the figure named by `path` (extension ignored). Default: <name>.png at PREVIEW_DPI with the watermark.
+    With --high-quality: <name>.pdf (vector) and <name>.png at HIGH_QUALITY_DPI, no watermark. No cropping."""
     base = path.rsplit(".", 1)[0]
-    fig.savefig(base + ".pdf"); fig.savefig(base + ".png", dpi=600)
+    os.makedirs(os.path.dirname(base), exist_ok=True)
+    if HIGH_QUALITY:
+        fig.savefig(base + ".pdf"); fig.savefig(base + ".png", dpi=HIGH_QUALITY_DPI)
+    else:
+        watermark(fig)
+        fig.savefig(base + ".png", dpi=PREVIEW_DPI, metadata={"Comment": WM_FOOTER})
 
 
 def sys_label(S):
