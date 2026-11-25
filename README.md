@@ -17,7 +17,7 @@ Key paper results include:
 - **local Jacobian error bound**: local bound $E_n \le \sum_{k=0}^{n-1} \delta_k \prod_{j=k+1}^{n-1} \ell_j$ along the orbit
 - **periodic points theorem**: residual bounds at true periodic points of $f$ (true periodic points part) and at the outputs of reservoir cycles (reservoir cycles and exact cycles parts)
 - **periodic-orbit detection corollary**: residual at an approximate fixed point $r$ of $G^n$, with $\eta=\lVert G^n(r)-r\rVert$
-- **practical prediction horizon**: $n_{\max}$, the lead at which the Lyapunov-rate estimate reaches $\operatorname{diam}(K)$
+- **practical prediction horizon**: $n_{\max}$, the lead at which the Lyapunov-rate estimate reaches $\mathrm{diam}(K)$
 
 ## Repository structure
 
@@ -144,7 +144,7 @@ The resolutions and the watermark are set by constants at the top of `src/figsty
 **`src/exp1.py`**: ESP and error propagation.
 - Echo state property (ESP): synchronization error of two reservoir copies driven by the same input, and the conditional Lyapunov exponent against $\ln(\rho)$.
 - For every forecast origin and lead: $E_n$ against the exact and effective global bounds, the exact and effective local bounds, the uniform bound over admissible origins, and the ordering local $\le$ global.
-- $n_{\max}$ compared with the naive horizon $\lambda^{-1}\ln(\operatorname{diam}(K)/\varepsilon_1)$ and the observed saturation lead.
+- $n_{\max}$ compared with the naive horizon $\lambda^{-1}\ln(\mathrm{diam}(K)/\varepsilon_1)$ and the observed saturation lead.
 - Negative control: the checks are re-run with deliberately shrunk $L$ and $\ell_k$, and must then fail.
 
 Figures: `bounds.png`, `forecast.png`.
