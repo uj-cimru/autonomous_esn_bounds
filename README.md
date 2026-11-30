@@ -190,12 +190,11 @@ Plain text: T. Jooma Abbajee, K. D. Anderson, M. Bhamjee and M. V. Visaya, "Erro
   title        = {Code for: Error Bounds and Periodic-Point Approximation in Autonomous Echo State Networks},
   author       = {Jooma Abbajee, Taheer and Doig Anderson, Keegan and Bhamjee, Muaaz and Visaya, Maria Vivien},
   year         = {2026},
-  howpublished = {GitHub repository},
-  url          = {https://github.com/uj-cimru/autonomous_esn_bounds}
+  howpublished = {GitHub repository, \url{https://github.com/uj-cimru/autonomous_esn_bounds}}
 }
 ```
 
-Plain text: T. Jooma Abbajee, K. D. Anderson, M. Bhamjee and M. V. Visaya, "Code for: Error Bounds and Periodic-Point Approximation in Autonomous Echo State Networks", GitHub repository (2026), https://github.com/uj-cimru/autonomous_esn_bounds.
+Plain text: T. Jooma Abbajee, K. D. Anderson, M. Bhamjee and M. V. Visaya, "Code for: Error Bounds and Periodic-Point Approximation in Autonomous Echo State Networks", GitHub repository, https://github.com/uj-cimru/autonomous_esn_bounds (2026).
 
 ## Authors
 
