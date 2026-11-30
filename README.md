@@ -1,6 +1,6 @@
 # Error Bounds and Periodic-Point Approximation in Autonomous Echo State Networks
 
-Numerical validation code for the paper "*Error Bounds and Periodic-Point Approximation in Autonomous Echo State Networks*" ([arXiv:XXXX.XXXXX](https://arxiv.org/abs/XXXX.XXXXX)).
+Numerical validation code for the paper "*Error Bounds and Periodic-Point Approximation in Autonomous Echo State Networks*" ([arXiv:2611.35155](https://arxiv.org/abs/2611.35155)).
 
 An echo state network (ESN) is trained only on one-step predictions of a discrete-time system, $x_{t+1}=f(x_t)$, and then run autonomously, with its own output fed back as input. The code tests three chaotic systems:
 
@@ -175,13 +175,13 @@ If you use the code, please also cite the paper.
   title         = {Error Bounds and Periodic-Point Approximation in Autonomous Echo State Networks},
   author        = {Jooma Abbajee, Taheer and Doig Anderson, Keegan and Bhamjee, Muaaz and Visaya, Maria Vivien},
   year          = {2026},
-  eprint        = {XXXX.XXXXX},
+  eprint        = {2611.35155},
   archivePrefix = {arXiv},
-  primaryClass  = {math.DS}
+  primaryClass  = {cs.LG, math.DS}
 }
 ```
 
-Plain text: T. Jooma Abbajee, K. D. Anderson, M. Bhamjee and M. V. Visaya, "Error Bounds and Periodic-Point Approximation in Autonomous Echo State Networks", arXiv:XXXX.XXXXX (2026).
+Plain text: T. Jooma Abbajee, K. D. Anderson, M. Bhamjee and M. V. Visaya, "Error Bounds and Periodic-Point Approximation in Autonomous Echo State Networks", arXiv:2611.35155 (2026).
 
 ### Code
 
